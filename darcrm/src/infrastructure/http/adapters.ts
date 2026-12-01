@@ -16,6 +16,7 @@ import type {
   AppointmentRepository,
   AuthGateway,
   CityCount,
+  CrmListingPageQuery,
   CrmListingQuery,
   DateRange,
   DealRepository,
@@ -169,6 +170,9 @@ export class HttpListingRepository implements ListingRepository {
 
   list(scope: StaffScope, query: CrmListingQuery) {
     return this.http.get<Listing[]>(ENDPOINTS.crm.listings, { ...scopeQuery(scope), ...query });
+  }
+  page(scope: StaffScope, query: CrmListingPageQuery) {
+    return this.http.get<Page<Listing>>(ENDPOINTS.crm.listingsPage, { ...scopeQuery(scope), ...query });
   }
   async findById(id: string) {
     try {

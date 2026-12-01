@@ -14,7 +14,7 @@ The server enforces role scoping; the front only displays.
 | Agents | `GET /agents`, `/agents/{id}` (full for staff, public fields otherwise) |
 | Profile | `PUT /me/profile` (any role: name, phone; staff also whatsapp, jobTitle), `POST /me/password` |
 | Account | `GET /me/profile`, `/me/favorites`, `PUT/DELETE /me/favorites/{id}`, `GET/POST /me/saved-searches`, `PUT/DELETE /me/saved-searches/{id}`, `GET /me/alerts` |
-| Listings | `GET/POST /crm/listings`, `GET/PUT/DELETE /crm/listings/{id}`, `POST /crm/listings/{id}/publish|unpublish`. Server assigns `id`, `ref`, `slug` on POST |
+| Listings | `GET/POST /crm/listings`, `GET /crm/listings/paged?q&status&visibility&transaction&sort=recent|oldest|updated&period=week|month|older3m&page&pageSize` → `Page<Listing>` (pageSize ≤ 100, default 20; out-of-range page clamped), `GET/PUT/DELETE /crm/listings/{id}`, `POST /crm/listings/{id}/publish|unpublish`. Server assigns `id`, `ref`, `slug` on POST. Photos may be sent as `data:` URLs: the server stores them (Cloudinary) and returns/persists only their https URL; photos dropped on PUT or DELETE are removed from storage. 502 if the photo host fails (nothing saved) |
 | Leads | `GET/POST /crm/leads`, `GET/PUT /crm/leads/{id}`, `GET/POST /crm/leads/{id}/activities` |
 | Agenda | `GET/POST /crm/appointments`, `GET/PATCH /crm/appointments/{id}` (PATCH: `status`, `kind`, `listingId`, `notes` = goal, `report`; a POST with a past `startsAt` is saved as `done`; `listingId` may be `""` except for `kind: "visit"`) |
 | Deals | `GET/POST /crm/deals` (POST closes the listing; one deal per lead) |

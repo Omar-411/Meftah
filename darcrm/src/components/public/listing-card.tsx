@@ -5,6 +5,7 @@ import { isNewListing } from "@/domain/listing/dates";
 import type { PublicListing } from "@/domain/listing/listing";
 import { Amount } from "@/components/ui/amount";
 import { Badge } from "@/components/ui/badge";
+import { sizedPhoto } from "@/lib/photo-url";
 import { Icon } from "@/components/ui/icon";
 
 export function ListingCard({ listing }: { listing: PublicListing }) {
@@ -16,7 +17,7 @@ export function ListingCard({ listing }: { listing: PublicListing }) {
       <div className="relative aspect-[4/3] bg-surface-container-high">
         {cover && (
           <Image
-            src={cover.url}
+            src={sizedPhoto(cover.url, 800)}
             alt={cover.alt || listing.title}
             fill
             sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"

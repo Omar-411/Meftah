@@ -52,7 +52,7 @@ export default async function MatchingPage({ searchParams }: { searchParams: Sea
               </div>
               <ul className="grid gap-space-sm md:grid-cols-2 lg:grid-cols-3">
                 {matches.slice(0, 3).map(({ match, listing }) => (
-                  <li key={listing.id}>
+                  <li key={listing.id} className="min-w-0">
                     <Link href={`/crm/biens/${listing.ref}/modifier`} className="flex items-center gap-space-sm rounded-lg bg-surface-container-low p-space-sm hover:bg-surface-container-high">
                       <ListingThumb url={listing.photoUrl} alt={listing.photoAlt} className="h-12 w-16" />
                       <span className="min-w-0 flex-1">

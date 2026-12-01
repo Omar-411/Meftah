@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/crm/page-header";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SelectInput, TextInput } from "@/components/ui/form";
+import { CollapsibleFilters } from "@/components/ui/collapsible-filters";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import { loadOrRedirect, requireStaffPage } from "../_lib/guard";
@@ -64,7 +65,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Search
         }
       />
 
-      <form method="get" className="mb-space-md grid gap-space-sm card p-space-md sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto]">
+      <CollapsibleFilters activeCount={[q, stage, agentId].filter(Boolean).length} className="mb-space-md">
+      <form method="get" className="grid gap-space-sm card p-space-md sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto]">
         {view === "list" && <input type="hidden" name="vue" value="liste" />}
         <TextInput name="q" placeholder="Nom, téléphone ou e-mail" defaultValue={q} aria-label="Rechercher un prospect" />
         <SelectInput name="etape" defaultValue={stage ?? ""} aria-label="Étape">
@@ -88,6 +90,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Search
           {filtered && <ButtonLink href={view === "list" ? "/crm/prospects?vue=liste" : "/crm/prospects"} variant="ghost">Effacer</ButtonLink>}
         </div>
       </form>
+      </CollapsibleFilters>
 
       {cards.length === 0 ? (
         <EmptyState

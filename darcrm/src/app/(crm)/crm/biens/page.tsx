@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { listCrmListings } from "@/application/crm/listings";
-import type { CrmListingQuery } from "@/application/ports";
+import { pageCrmListings } from "@/application/crm/listings";
+import { CRM_LISTINGS_PAGE_SIZE, type CrmListingQuery } from "@/application/ports";
 import { PROPERTY_TYPE_LABELS, TRANSACTION_LABELS, type ListingStatus, type TransactionType, type Visibility } from "@/domain/listing/catalog";
 import {
   ADDED_PERIOD_LABELS,
-  arrangeByDate,
   CRM_LISTING_SORT_LABELS,
   formatSinceFr,
   type AddedPeriod,
@@ -21,10 +20,12 @@ import { ListingThumb } from "@/components/crm/listing-thumb";
 import { PageHeader } from "@/components/crm/page-header";
 import { Amount } from "@/components/ui/amount";
 import { AutoSubmitSelect } from "@/components/ui/auto-submit-select";
+import { CollapsibleFilters } from "@/components/ui/collapsible-filters";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TextInput } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
+import { Pagination } from "@/components/ui/pagination";
 import { requireStaffPage, loadOrRedirect } from "../_lib/guard";
 
 export const metadata: Metadata = { title: "Biens" };
@@ -53,9 +54,20 @@ export default async function ListingsAdminPage({ searchParams }: { searchParams
   const period = pick(PERIODS, params.ajout);
   const now = new Date();
 
-  const all = await loadOrRedirect(() => listCrmListings(getDeps(), session, query));
-  const listings = arrangeByDate(all, sort, period, now);
+  const requestedPage = Number(params.page) || 1;
+  const result = await loadOrRedirect(() => pageCrmListings(getDeps(), session, { ...query, sort, period, page: requestedPage, pageSize: CRM_LISTINGS_PAGE_SIZE }));
+  const listings = result.items;
   const filtered = Object.values(query).some(Boolean) || period !== undefined;
+  const firstShown = (result.page - 1) * result.pageSize + 1;
+
+  /** Same filters and order, another page. Page 1 has no "page" param, so filter links stay clean. */
+  const hrefFor = (target: number) => {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) if (value && key !== "page") search.set(key, value);
+    if (target > 1) search.set("page", String(target));
+    const text = search.toString();
+    return text ? `/crm/biens?${text}` : "/crm/biens";
+  };
 
   return (
     <>
@@ -70,7 +82,8 @@ export default async function ListingsAdminPage({ searchParams }: { searchParams
         }
       />
 
-      <form method="get" className="card mb-space-md grid gap-space-sm p-space-md sm:grid-cols-2 lg:grid-cols-4">
+      <CollapsibleFilters activeCount={Object.values(query).filter(Boolean).length + (period ? 1 : 0)} className="mb-space-md">
+      <form method="get" className="card grid gap-space-sm p-space-md sm:grid-cols-2 lg:grid-cols-4">
         <TextInput name="q" placeholder="Réf., titre ou quartier" defaultValue={query.q} aria-label="Rechercher un bien" />
         <AutoSubmitSelect name="type" defaultValue={query.transaction ?? ""} aria-label="Transaction">
           <option value="">Vente et location</option>
@@ -107,8 +120,12 @@ export default async function ListingsAdminPage({ searchParams }: { searchParams
           {(filtered || sort !== "recent") && <ButtonLink href="/crm/biens" variant="ghost">Effacer</ButtonLink>}
         </div>
       </form>
+      </CollapsibleFilters>
 
-      <p className="mb-space-sm font-label-md text-label-md text-on-surface-variant">{pluralize(listings.length, "bien")}</p>
+      <p className="mb-space-sm font-label-md text-label-md text-on-surface-variant">
+        {pluralize(result.total, "bien")}
+        {result.total > result.pageSize && ` · ${firstShown}–${firstShown + listings.length - 1} affichés`}
+      </p>
 
       {listings.length === 0 ? (
         <EmptyState
@@ -154,6 +171,8 @@ export default async function ListingsAdminPage({ searchParams }: { searchParams
           </ul>
         </div>
       )}
+
+      <Pagination page={result.page} total={result.total} pageSize={result.pageSize} hrefFor={hrefFor} />
     </>
   );
 }

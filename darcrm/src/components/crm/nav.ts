@@ -16,7 +16,7 @@ export const CRM_NAV: readonly NavItem[] = [
   { href: "/crm/rendez-vous", label: "Rendez-vous", icon: "calendar_month" },
   { href: "/crm/rapprochement", label: "Rapprochement", icon: "join_inner" },
   { href: "/crm/agents", label: "Agents", icon: "badge", adminOnly: true },
-  { href: "/crm/utilisateurs", label: "Utilisateurs", icon: "manage_accounts", adminOnly: true },
+  { href: "/crm/utilisateurs", label: "Équipe", icon: "manage_accounts", adminOnly: true },
   { href: "/crm/parametres", label: "Paramètres", icon: "settings", adminOnly: true },
 ];
 

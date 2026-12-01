@@ -6,6 +6,7 @@ import { MAX_PHOTOS, type ListingPhoto } from "@/domain/listing/listing";
 import { newId } from "@/domain/shared/id";
 import { fileToDataUrl } from "@/lib/image";
 import { cn } from "@/lib/cn";
+import { sizedPhoto } from "@/lib/photo-url";
 import { Icon } from "@/components/ui/icon";
 
 interface PhotoManagerProps {
@@ -50,7 +51,7 @@ export function PhotoManager({ photos, title, error, onChange }: PhotoManagerPro
       <ul className="grid grid-cols-2 gap-space-sm sm:grid-cols-3 lg:grid-cols-4">
         {photos.map((photo, index) => (
           <li key={photo.id} className="group relative aspect-[4/3] overflow-hidden rounded-lg bg-surface-container-high">
-            <Image src={photo.url} alt={photo.alt} fill sizes="200px" className="object-cover" />
+            <Image src={sizedPhoto(photo.url, 400)} alt={photo.alt} fill sizes="200px" className="object-cover" />
             {index === 0 && <span className="absolute left-1.5 top-1.5 rounded bg-primary px-1.5 py-0.5 font-label-sm text-label-sm text-on-primary">Couverture</span>}
             <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1 bg-gradient-to-t from-on-surface/60 to-transparent p-1.5 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
               {index !== 0 && (

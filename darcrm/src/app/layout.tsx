@@ -20,7 +20,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&display=swap"
         />
         <link
           rel="stylesheet"

@@ -8,6 +8,7 @@ import type {
   AppointmentRepository,
   AuthGateway,
   CityCount,
+  CrmListingPageQuery,
   CrmListingQuery,
   DealRepository,
   InquiryGateway,
@@ -28,6 +29,8 @@ import type { TemplateKey, TemplateOverride } from "@/domain/message/template";
 import type { Task } from "@/domain/task/task";
 import type { StaffScope } from "@/domain/auth/session";
 import { canAccess } from "@/domain/auth/session";
+import { arrangeByDate } from "@/domain/listing/dates";
+import { paginate } from "@/domain/shared/result";
 import { matchesFilters, sortListings, type SearchQuery } from "@/domain/listing/filters";
 import { isPubliclyVisible, toPublicListing, type PublicListing } from "@/domain/listing/listing";
 import { newId } from "@/domain/shared/id";
@@ -169,6 +172,12 @@ export class MockListingRepository implements ListingRepository {
       .filter((listing) => !query.agentId || listing.agentId === query.agentId)
       .filter((listing) => !query.q || includesText([listing.title, listing.ref, listing.district, listing.internal.ownerName], query.q))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  /** Filters like `list`, then the date period/order of the CRM table, then one page. */
+  async page(scope: StaffScope, query: CrmListingPageQuery) {
+    const matching = await this.list(scope, query);
+    return paginate(arrangeByDate(matching, query.sort ?? "recent", query.period, new Date()), query.page, query.pageSize);
   }
 
   async findById(id: string) {

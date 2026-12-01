@@ -143,7 +143,7 @@ export function WeekColumns({ weekStart, today, items, showAgent }: WeekColumnsP
           <section
             key={toDateKey(day)}
             aria-label={toDateKey(day)}
-            className={cn("min-h-28 rounded-2xl p-space-sm", isToday ? "bg-primary-fixed/40 ring-2 ring-primary-container/40" : "bg-surface-container-low")}
+            className={cn("min-h-28 min-w-0 rounded-2xl p-space-sm", isToday ? "bg-primary-fixed/40 ring-2 ring-primary-container/40" : "bg-surface-container-low")}
           >
             <h2 className="mb-space-sm flex items-baseline justify-between px-1 font-label-md text-label-md font-semibold text-on-surface">
               {formatWeekdayShortFr(day)}

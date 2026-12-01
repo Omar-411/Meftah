@@ -9,10 +9,14 @@ import type { Deps } from "../ports";
 
 type DirectoryDeps = Pick<Deps, "directory">;
 
+/**
+ * The agency team: admins and agents. Website visitor accounts are left out: the public site no longer needs one,
+ * and the admin has nothing to manage about them.
+ */
 export async function listAccounts(deps: DirectoryDeps, session: Session | null): Promise<ManagedAccount[]> {
   requireAdmin(session);
   const accounts = await deps.directory.list();
-  return [...accounts].sort((a, b) => a.fullName.localeCompare(b.fullName, "fr"));
+  return accounts.filter((account) => account.role !== "user").sort((a, b) => a.fullName.localeCompare(b.fullName, "fr"));
 }
 
 export async function createStaffAccount(deps: DirectoryDeps, session: Session | null, input: NewStaffAccount): Promise<Result<ManagedAccount>> {

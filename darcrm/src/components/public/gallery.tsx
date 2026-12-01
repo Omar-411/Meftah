@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import type { ListingPhoto } from "@/domain/listing/listing";
 import { cn } from "@/lib/cn";
+import { sizedPhoto } from "@/lib/photo-url";
 import { Icon } from "@/components/ui/icon";
 
 export function Gallery({ photos, title }: { photos: readonly ListingPhoto[]; title: string }) {
@@ -23,8 +24,8 @@ export function Gallery({ photos, title }: { photos: readonly ListingPhoto[]; ti
 
   return (
     <div>
-      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-surface-container-high">
-        <Image src={current.url} alt={current.alt || title} fill priority sizes="(min-width: 1024px) 760px, 100vw" className="object-cover" />
+      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-surface-container-high shadow-xl ring-1 ring-white/10 lg:aspect-[8/3]">
+        <Image src={sizedPhoto(current.url, 1600)} alt={current.alt || title} fill priority sizes="(min-width: 1248px) 1200px, 100vw" className="object-cover" />
         {photos.length > 1 && (
           <>
             <button type="button" aria-label="Photo précédente" className={cn(arrow, "left-space-sm")} onClick={() => step(-1)}>
@@ -51,7 +52,7 @@ export function Gallery({ photos, title }: { photos: readonly ListingPhoto[]; ti
                 onClick={() => setIndex(photoIndex)}
                 className={cn("relative block h-16 w-24 overflow-hidden rounded-lg ring-2 transition", photoIndex === index ? "ring-primary-container" : "ring-transparent opacity-70 hover:opacity-100")}
               >
-                <Image src={photo.url} alt="" fill sizes="96px" className="object-cover" />
+                <Image src={sizedPhoto(photo.url, 240)} alt="" fill sizes="96px" className="object-cover" />
               </button>
             </li>
           ))}

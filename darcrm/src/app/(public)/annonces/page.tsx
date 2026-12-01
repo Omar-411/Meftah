@@ -5,6 +5,7 @@ import { describeFilters, hasAnyFilter, parseSearchParams, searchHref } from "@/
 import { pluralize, whatsappLink } from "@/domain/shared/format";
 import { ListingCard } from "@/components/public/listing-card";
 import { SearchForm } from "@/components/public/search-form";
+import { CollapsibleFilters } from "@/components/ui/collapsible-filters";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
@@ -27,7 +28,9 @@ export default async function ListingsPage({ searchParams }: { searchParams: Sea
 
   return (
     <div className="mx-auto max-w-[1200px] px-space-md py-space-lg lg:px-gutter-desktop">
-      <SearchForm filters={query.filters} sort={query.sort} variant="full" />
+      <CollapsibleFilters activeCount={Object.values(query.filters).filter((value) => value !== undefined).length} label="Filtrer la recherche">
+        <SearchForm filters={query.filters} sort={query.sort} variant="full" />
+      </CollapsibleFilters>
 
       <div className="mt-space-lg flex flex-wrap items-center justify-between gap-space-md">
         <div>

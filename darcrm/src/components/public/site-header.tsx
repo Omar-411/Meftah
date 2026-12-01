@@ -30,9 +30,13 @@ export function SiteHeader({ agencyName, agencyWhatsapp, session }: SiteHeaderPr
           <span className="font-display text-[18px] font-semibold tracking-tight text-primary">{agencyName}</span>
         </Link>
 
-        <nav aria-label="Navigation principale" className="hidden items-center gap-space-lg md:flex">
+        <nav aria-label="Navigation principale" className="hidden items-center gap-1 rounded-xl border border-outline-variant/70 bg-surface-container-low/70 p-1 md:flex">
           {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className="font-label-md text-label-md text-on-surface-variant transition-colors hover:text-primary">
+            <Link
+              key={item.href}
+              href={item.href}
+              className="rounded-lg border border-transparent px-3.5 py-1.5 font-label-md text-label-md font-medium text-on-surface-variant transition-colors hover:border-outline-variant/70 hover:bg-surface-container-lowest hover:text-primary hover:shadow-sm"
+            >
               {item.label}
             </Link>
           ))}
@@ -45,11 +49,11 @@ export function SiteHeader({ agencyName, agencyWhatsapp, session }: SiteHeaderPr
                 <Icon name="dashboard" className="text-[18px]" />
                 <span className="hidden sm:inline">Espace CRM</span>
               </ButtonLink>
-              <ButtonLink href="/crm/profil" variant="ghost" size="sm" aria-label="Mon profil">
+              <ButtonLink href="/crm/profil" variant="secondary" size="sm" className="w-9 px-0" aria-label="Mon profil">
                 <Icon name="account_circle" className="text-[20px]" />
               </ButtonLink>
               <form action={logoutAction}>
-                <Button type="submit" variant="danger-ghost" size="sm" aria-label="Se déconnecter">
+                <Button type="submit" variant="danger-ghost" size="sm" className="w-9 border-error/25 px-0" aria-label="Se déconnecter">
                   <Icon name="logout" className="text-[18px]" />
                 </Button>
               </form>

@@ -20,6 +20,7 @@ export const ENDPOINTS = {
   },
   crm: {
     listings: "crm/listings",
+    listingsPage: "crm/listings/paged",
     leads: "crm/leads",
     appointments: "crm/appointments",
     deals: "crm/deals",

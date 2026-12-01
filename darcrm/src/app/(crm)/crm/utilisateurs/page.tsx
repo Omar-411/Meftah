@@ -15,16 +15,15 @@ import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/cn";
 import { loadOrRedirect, requireAdminPage } from "../_lib/guard";
 
-export const metadata: Metadata = { title: "Utilisateurs" };
+export const metadata: Metadata = { title: "Équipe" };
 
 const FILTERS: readonly { value: Role | "all"; label: string }[] = [
   { value: "all", label: "Tous" },
   { value: "admin", label: "Administrateurs" },
   { value: "agent", label: "Agents" },
-  { value: "user", label: "Visiteurs" },
 ];
 
-const parseFilter = (value: string | undefined): Role | "all" => (value === "admin" || value === "agent" || value === "user" ? value : "all");
+const parseFilter = (value: string | undefined): Role | "all" => (value === "admin" || value === "agent" ? value : "all");
 const matches = (account: ManagedAccount, query: string) => [account.fullName, account.email, account.phone].some((field) => field.toLowerCase().includes(query));
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ role?: string; q?: string }> }) {
@@ -39,14 +38,17 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Utilisateurs" subtitle={`${pluralize(accounts.length, "compte")} au total : équipe de l'agence et visiteurs inscrits.`} />
+      <PageHeader
+        title="Équipe"
+        subtitle={`${pluralize(accounts.length, "membre")} dans l'équipe. Ajoutez un agent, ou un administrateur qui aura le même accès que vous.`}
+      />
 
       <div className="space-y-space-lg">
-        <Panel icon="person_add" title="Nouveau compte agence">
+        <Panel icon="person_add" title="Ajouter un membre">
           <CreateStaffForm />
         </Panel>
 
-        <Panel icon="manage_accounts" title="Comptes">
+        <Panel icon="groups" title="Membres de l'équipe">
           <div className="mb-space-md flex flex-wrap items-center justify-between gap-space-md">
             <nav aria-label="Filtrer par rôle" className="flex flex-wrap gap-space-xs">
               {FILTERS.map(({ value, label }) => (
@@ -70,7 +72,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 defaultValue={rawQuery ?? ""}
                 placeholder="Nom, e-mail, téléphone"
                 aria-label="Rechercher un compte"
-                className="h-9 w-56 rounded-md border border-outline-variant bg-surface-container-lowest px-3 font-body-md text-body-md"
+                className="h-9 w-full min-w-0 rounded-md sm:w-56 border border-outline-variant bg-surface-container-lowest px-3 font-body-md text-body-md"
               />
               <button type="submit" className="h-9 rounded-md bg-surface-container-high px-3 font-label-md text-label-md text-on-surface">Rechercher</button>
             </form>

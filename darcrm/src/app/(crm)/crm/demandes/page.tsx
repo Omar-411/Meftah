@@ -34,14 +34,14 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
         subtitle="Les messages envoyés depuis les annonces du site. Répondez, puis marquez-les comme traitées."
       />
 
-      <nav aria-label="Filtrer les demandes" className="mb-space-md inline-flex flex-wrap items-center gap-1 rounded-xl bg-surface-container-low p-1">
+      <nav aria-label="Filtrer les demandes" className="mb-space-md flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-surface-container-low p-1">
         {REQUEST_TABS.map((value) => (
           <Link
             key={value}
             href={value === "todo" ? "/crm/demandes" : `/crm/demandes?onglet=${TAB_PARAMS[value]}`}
             aria-current={tab === value ? "page" : undefined}
             className={cn(
-              "flex items-center gap-1.5 rounded-lg px-space-md py-1.5 font-label-md text-label-md transition-colors",
+              "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-space-md py-1.5 font-label-md text-label-md transition-colors",
               tab === value ? "bg-surface-container-lowest font-semibold text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface",
             )}
           >

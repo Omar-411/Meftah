@@ -15,6 +15,13 @@
   }
 }
 
+/* Tabular figures are for prices and tables in Inter; in the serif headings they would also stretch the word spaces. */
+@layer utilities {
+  .font-display {
+    font-variant-numeric: normal;
+  }
+}
+
 /* Toast notifications */
 @keyframes toast-in {
   from { opacity: 0; transform: translateY(12px) scale(0.98); }

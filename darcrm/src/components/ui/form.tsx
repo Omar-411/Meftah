@@ -8,8 +8,8 @@ import { announce } from "@/lib/toast";
 import { Icon } from "./icon";
 
 export const inputClass =
-  "w-full h-10 px-space-md bg-surface-container-low rounded-lg text-on-surface font-body-md text-body-md placeholder:text-outline " +
-  "border border-transparent focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all " +
+  "w-full h-10 px-space-md bg-surface-container-lowest rounded-lg text-on-surface font-body-md text-body-md placeholder:text-outline " +
+  "border border-outline-variant shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)] hover:border-outline focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all " +
   "aria-[invalid=true]:border-error aria-[invalid=true]:bg-error-container/30";
 
 interface FieldProps {
@@ -24,7 +24,8 @@ interface FieldProps {
 
 export function Field({ label, htmlFor, hint, error, aside, className, children }: FieldProps) {
   return (
-    <div className={className}>
+    // min-w-0: inside a grid, a field never grows past its column (a long <option> would otherwise widen the page).
+    <div className={cn("min-w-0", className)}>
       <div className="mb-1 flex items-center justify-between gap-2">
         <label htmlFor={htmlFor} className="font-label-md text-label-md text-on-surface">
           {label}
@@ -59,8 +60,8 @@ export function Textarea({ className, error, ...props }: ComponentProps<"textare
 
 export function SelectInput({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <div className="relative">
-      <select className={cn(inputClass, "cursor-pointer appearance-none pr-8", className)} {...props}>
+    <div className="relative min-w-0">
+      <select className={cn(inputClass, "min-w-0 cursor-pointer appearance-none truncate pr-8", className)} {...props}>
         {children}
       </select>
       <Icon name="expand_more" className="pointer-events-none absolute right-3 top-2.5 text-[20px] text-outline" />
@@ -109,7 +110,7 @@ export function Stepper({ id, value, min = 0, max = 20, format, onChange }: Step
   const stepButton =
     "flex h-8 w-8 items-center justify-center rounded bg-surface-container-lowest font-headline-sm text-headline-sm font-bold text-on-surface transition-colors hover:bg-surface-container disabled:opacity-40";
   return (
-    <div className="flex h-10 items-center rounded-lg bg-surface-container-low px-space-xs">
+    <div className="flex h-10 items-center rounded-lg border border-outline-variant bg-surface-container-low px-space-xs">
       <button type="button" aria-label="Diminuer" className={stepButton} disabled={value <= min} onClick={() => onChange(value - 1)}>
         -
       </button>
@@ -136,7 +137,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, f
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn("rounded-lg bg-surface-container-low p-1", fullWidth ? "grid" : "inline-flex")}
+      className={cn("rounded-lg border border-outline-variant/60 bg-surface-container-low p-1", fullWidth ? "grid" : "inline-flex")}
       style={fullWidth ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } : undefined}
     >
       {options.map((option) => {
@@ -150,7 +151,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, f
             onClick={() => onChange(option.value)}
             className={cn(
               "flex items-center justify-center gap-1 rounded-md px-space-md py-1.5 font-label-md text-label-md transition-all",
-              active ? "bg-surface-container-lowest font-semibold text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface",
+              active ? "bg-surface-container-lowest font-semibold text-primary shadow-sm ring-1 ring-outline-variant/70" : "text-on-surface-variant hover:text-on-surface",
             )}
           >
             {active && option.dotClassName && <span className={cn("h-1.5 w-1.5 rounded-full", option.dotClassName)} />}
