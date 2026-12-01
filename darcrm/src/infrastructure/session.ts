@@ -1,3 +1,4 @@
+import { apiMode } from "./api-mode";
 import { cookies } from "next/headers";
 import type { Session } from "@/domain/auth/session";
 
@@ -26,7 +27,7 @@ export async function readSession(): Promise<Session | null> {
     const parsed: unknown = JSON.parse(decodeURIComponent(raw));
     if (!isSession(parsed)) return null;
     // A cookie left over from mock mode has no token: treat it as logged out so the user signs in again.
-    if (process.env.API_MODE === "http" && !parsed.accessToken) return null;
+    if (apiMode() === "http" && !parsed.accessToken) return null;
     return parsed;
   } catch {
     return null;

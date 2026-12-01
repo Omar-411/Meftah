@@ -9,6 +9,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Long enough for a free-tier server waking up on most requests, short enough to answer before the platform gives up. */
+const REQUEST_TIMEOUT_MS = 25_000;
+
 type Query = Readonly<Record<string, string | number | boolean | undefined | null>>;
 
 export interface HttpClient {
@@ -33,22 +36,40 @@ export function createHttpClient({ baseUrl, getToken }: ClientOptions): HttpClie
     }
 
     const token = await getToken();
-    const response = await fetch(url, {
-      method,
-      cache: "no-store",
-      headers: {
-        Accept: "application/json",
-        ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-    });
+    // Only the method and path are logged: never the query, the body or the token.
+    const where = `${method} ${url.pathname}`;
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method,
+        cache: "no-store",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        headers: {
+          Accept: "application/json",
+          ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      });
+    } catch (cause) {
+      // DNS error, refused connection, timeout (a sleeping free-tier server can take ~50 s to wake up)…
+      console.error(`[API] ${where} injoignable (${url.origin}) :`, cause);
+      throw new ApiError(503, "Le serveur ne répond pas pour le moment. Réessayez dans quelques secondes.");
+    }
 
     if (!response.ok) {
       const payload = (await response.json().catch(() => null)) as { message?: string; fields?: Record<string, string> } | null;
+      if (response.status >= 500 || !payload) console.error(`[API] ${where} → ${response.status}`, payload ?? "(réponse non JSON)");
       throw new ApiError(response.status, payload?.message ?? `Erreur ${response.status}`, payload?.fields);
     }
-    return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
+    if (response.status === 204) return undefined as T;
+    try {
+      return (await response.json()) as T;
+    } catch {
+      // A proxy or a "waking up" page answered instead of the API: usually a wrong API_BASE_URL.
+      console.error(`[API] ${where} → ${response.status} mais la réponse n'est pas du JSON. Vérifiez API_BASE_URL (${url.origin}).`);
+      throw new ApiError(502, "Réponse inattendue du serveur. Réessayez dans un instant.");
+    }
   }
 
   return {

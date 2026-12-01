@@ -4,6 +4,7 @@ import { isStaff } from "@/domain/auth/session";
 import { readSession } from "@/infrastructure/session";
 import { AuthShell } from "@/components/public/auth-shell";
 import { LoginForm, type DemoAccount } from "@/components/public/auth-forms";
+import { isDemoMode } from "@/infrastructure/api-mode";
 import { getDeps } from "@/infrastructure/container";
 
 // Kept out of search engines: staff reach it from their own bookmark.
@@ -37,7 +38,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
         { icon: "handshake", title: "Vos ventes", text: "Suivi des affaires et des commissions." },
       ]}
     >
-      <LoginForm next={next} demoAccounts={process.env.API_MODE === "http" ? [] : DEMO_ACCOUNTS} />
+      <LoginForm next={next} demoAccounts={isDemoMode() ? DEMO_ACCOUNTS : []} />
     </AuthShell>
   );
 }

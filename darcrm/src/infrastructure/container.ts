@@ -1,3 +1,4 @@
+import { apiMode } from "./api-mode";
 import type { Deps } from "@/application/ports";
 import {
   HttpAccountDirectory,
@@ -81,15 +82,22 @@ function createHttpDeps(baseUrl: string): Deps {
   };
 }
 
+/** The server serves everything under /api: "https://x.onrender.com" is read as "https://x.onrender.com/api". */
+function withApiPrefix(baseUrl: string): string {
+  const url = new URL(baseUrl);
+  if (url.pathname === "/" || url.pathname === "") url.pathname = "/api";
+  return url.toString();
+}
+
 /**
  * Composition root. API_MODE=mock (default) uses the in-memory demo backend;
  * API_MODE=http talks to API_BASE_URL. Nothing else in the app knows which one is active.
  */
 export function getDeps(): Deps {
-  if (process.env.API_MODE === "http") {
-    const baseUrl = process.env.API_BASE_URL;
+  if (apiMode() === "http") {
+    const baseUrl = process.env.API_BASE_URL?.trim();
     if (!baseUrl) throw new Error("API_BASE_URL est requis quand API_MODE=http.");
-    return createHttpDeps(baseUrl);
+    return createHttpDeps(withApiPrefix(baseUrl));
   }
   return createMockDeps();
 }
