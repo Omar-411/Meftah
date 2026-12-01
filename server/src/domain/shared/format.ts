@@ -98,9 +98,14 @@ export function slugify(text: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
+/** International digits for wa.me: a local 8-digit Tunisian number gets the 216 prefix ("27 653 947" → 21627653947). */
+export function internationalDigits(phone: string): string {
+  const digits = phone.replace(/\D/g, "").replace(/^00/, "");
+  return digits.length === 8 ? `216${digits}` : digits;
+}
+
 export function whatsappLink(phone: string, text?: string): string {
-  const digits = phone.replace(/\D/g, "");
-  return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+  return `https://wa.me/${internationalDigits(phone)}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
 
 export function telLink(phone: string): string {

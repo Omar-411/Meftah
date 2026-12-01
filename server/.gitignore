@@ -2,3 +2,7 @@ node_modules
 dist
 .env
 *.tsbuildinfo
+
+# Real agency data (owner names and phones): never commit
+*.xlsx
+import-report*.txt
