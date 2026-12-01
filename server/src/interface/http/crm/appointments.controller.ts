@@ -1,11 +1,11 @@
 import { BadRequestException, Body, Controller, Get, Inject, Param, Patch, Post, Query } from "@nestjs/common";
 import type { z } from "zod";
 import { scheduleAppointment } from "../../../application/crm/appointments";
-import { getAppointmentRecord, listAppointmentRecords, updateAppointmentStatus } from "../../../application/crm/records";
+import { getAppointmentRecord, listAppointmentRecords, updateAppointmentRecord } from "../../../application/crm/records";
 import type { Deps } from "../../../application/ports";
 import type { Session } from "../../../domain/auth/session";
 import { DEPS } from "../../tokens";
-import { appointmentBody, appointmentStatusBody } from "../schemas";
+import { appointmentBody, appointmentUpdateBody } from "../schemas";
 import { CurrentSession } from "../session";
 import { unwrap, ZodPipe } from "../zod";
 
@@ -35,9 +35,9 @@ export class CrmAppointmentsController {
     return unwrap(await scheduleAppointment(this.deps, session, body, new Date()));
   }
 
-  /** Only the status can change here; the front sends the whole record and the rest is ignored. */
+  /** Status, type, property, goal and report can change; the front sends the whole record and the rest is ignored. */
   @Patch(":id")
-  update(@Param("id") id: string, @Body(new ZodPipe(appointmentStatusBody)) body: z.infer<typeof appointmentStatusBody>, @CurrentSession() session: Session | null) {
-    return updateAppointmentStatus(this.deps, session, id, body.status);
+  async update(@Param("id") id: string, @Body(new ZodPipe(appointmentUpdateBody)) body: z.infer<typeof appointmentUpdateBody>, @CurrentSession() session: Session | null) {
+    return unwrap(await updateAppointmentRecord(this.deps, session, id, body));
   }
 }

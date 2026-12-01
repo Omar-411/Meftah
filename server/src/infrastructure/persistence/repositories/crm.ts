@@ -1,6 +1,6 @@
 import type { AppointmentRepository, DealRepository, LeadQuery, LeadRepository, NotificationRepository, ReminderRecord, ReminderRepository, TaskQuery, TaskRepository, TemplateRepository } from "../../../application/ports";
 import type { CrmNotification } from "../../../domain/account/account";
-import type { Appointment } from "../../../domain/appointment/appointment";
+import { withAppointmentDefaults, type Appointment } from "../../../domain/appointment/appointment";
 import { canAccess, type StaffScope } from "../../../domain/auth/session";
 import type { Deal } from "../../../domain/deal/deal";
 import type { Activity, Lead } from "../../../domain/lead/lead";
@@ -55,13 +55,14 @@ export class CollectionAppointmentRepository implements AppointmentRepository {
     this.appointments = db.collection<Appointment>("appointments");
   }
   async list(scope: StaffScope, range: { from: Date; to: Date }) {
-    return (await this.appointments.all()).filter((item) => canAccess(scope, item.agentId) && within(item.startsAt, range));
+    return (await this.appointments.all()).filter((item) => canAccess(scope, item.agentId) && within(item.startsAt, range)).map(withAppointmentDefaults);
   }
   async listForLead(leadId: string) {
-    return (await this.appointments.all()).filter((item) => item.leadId === leadId);
+    return (await this.appointments.all()).filter((item) => item.leadId === leadId).map(withAppointmentDefaults);
   }
-  findById(id: string) {
-    return this.appointments.get(id);
+  async findById(id: string) {
+    const appointment = await this.appointments.get(id);
+    return appointment && withAppointmentDefaults(appointment);
   }
   async create(appointment: Appointment) {
     await this.appointments.put(appointment);

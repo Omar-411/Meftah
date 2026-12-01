@@ -72,6 +72,25 @@ export function startOfWeek(date: Date): Date {
   return startOfDay(addDays(date, -day));
 }
 
+export function startOfMonth(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+
+export function addMonths(date: Date, months: number): Date {
+  return new Date(date.getFullYear(), date.getMonth() + months, 1);
+}
+
+/** yyyy-mm in local time, for month URLs. */
+export function toMonthKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
+export function parseMonthKey(key: string | undefined): Date | null {
+  if (!key || !/^\d{4}-(0[1-9]|1[0-2])$/.test(key)) return null;
+  const [year, month] = key.split("-").map(Number);
+  return new Date(year!, month! - 1, 1);
+}
+
 export function isSameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }

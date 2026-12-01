@@ -105,15 +105,27 @@ export const saveLeadBody = z.object({
 
 export const activityBody = z.object({ kind: activityKind, summary: z.string() });
 
+const appointmentKind = z.enum(["visit", "meeting", "call", "valuation", "other"]);
+const appointmentText = z.string().max(5000);
+
 export const appointmentBody = z.object({
   leadId: z.string().min(1),
-  listingId: z.string().min(1),
+  kind: appointmentKind.default("visit"),
+  listingId: z.string().default(""),
   startsAt: z.string(),
   durationMin: z.number().int().positive().max(600),
-  notes: z.string().default(""),
+  notes: appointmentText.default(""),
+  report: appointmentText.default(""),
   reminderMinutesBefore: z.number().int().nonnegative().default(60),
 });
-export const appointmentStatusBody = z.object({ status: z.enum(["scheduled", "done", "cancelled"]) });
+/** The front sends the whole record; only these fields can change, and any of them may be left out. */
+export const appointmentUpdateBody = z.object({
+  status: z.enum(["scheduled", "done", "cancelled"]).optional(),
+  kind: appointmentKind.optional(),
+  listingId: z.string().optional(),
+  notes: appointmentText.optional(),
+  report: appointmentText.optional(),
+});
 
 export const dealBody = z.object({
   leadId: z.string().min(1),

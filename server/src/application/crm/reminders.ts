@@ -39,7 +39,8 @@ export async function dispatchDueReminders(deps: ReminderDeps, now: Date): Promi
   let sent = 0;
   let skipped = 0;
 
-  for (const appointment of upcoming) {
+  // The reminder texts talk about visiting a property, so only property visits get one.
+  for (const appointment of upcoming.filter((item) => item.kind === "visit")) {
     for (const kind of dueReminders(appointment, now)) {
       const id = `${appointment.id}:${kind}`;
       if (await deps.reminders.has(id)) continue;

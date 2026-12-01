@@ -55,7 +55,7 @@ export async function bootstrapDatabase(db: Database, auth: CollectionAuthGatewa
     id: newId("agent"), agencyId, role: "admin", fullName: options.admin.fullName, firstName: options.admin.fullName.split(" ")[0] ?? options.admin.fullName,
     jobTitle: "Administrateur", avatarUrl: "", phone: "", whatsapp: "", email: options.admin.email, defaultCommissionRate: 3,
   };
-  await putAll(db, "agency", [{ id: agencyId, name: "Mon agence", tagline: "", phone: "", whatsapp: "", email: options.admin.email, address: "", heroImageUrl: "", whatsappAlertsEnabled: false, visitRemindersEnabled: false }]);
+  await putAll(db, "agency", [{ id: agencyId, name: "New Bridge Real Estate", tagline: "", phone: "", whatsapp: "", email: options.admin.email, address: "", heroImageUrl: "", whatsappAlertsEnabled: false, visitRemindersEnabled: false }]);
   await putAll(db, "agents", [agent]);
   await auth.createStaffCredential({ id: agent.id, email: options.admin.email, password: options.admin.password, role: "admin", displayName: agent.fullName });
   await db.ensureCounter(REF_COUNTER, INITIAL_REF);

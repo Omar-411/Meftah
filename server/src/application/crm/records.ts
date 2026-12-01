@@ -2,7 +2,7 @@
  * Record-level operations behind the REST endpoints (PUT /crm/leads/:id, POST /crm/deals, ...).
  * The front composes its business flows from these calls, so each one re-checks scope and invariants server-side.
  */
-import type { Appointment, AppointmentStatus } from "../../domain/appointment/appointment";
+import type { Appointment, AppointmentKind, AppointmentStatus } from "../../domain/appointment/appointment";
 import { scopeOf, type Session } from "../../domain/auth/session";
 import type { Deal } from "../../domain/deal/deal";
 import type { Listing } from "../../domain/listing/listing";
@@ -143,11 +143,36 @@ export async function getAppointmentRecord(deps: Pick<Deps, "appointments">, ses
   return appointment;
 }
 
-export async function updateAppointmentStatus(deps: Pick<Deps, "appointments">, session: Session | null, id: string, status: AppointmentStatus): Promise<Appointment> {
+export interface AppointmentPatch {
+  readonly status?: AppointmentStatus;
+  readonly kind?: AppointmentKind;
+  readonly listingId?: string;
+  readonly notes?: string;
+  readonly report?: string;
+}
+
+/** Status, type, property, goal and report can change; who, when and for how long cannot. */
+export async function updateAppointmentRecord(
+  deps: Pick<Deps, "appointments" | "listings">,
+  session: Session | null,
+  id: string,
+  patch: AppointmentPatch,
+): Promise<Result<Appointment>> {
   const appointment = await getAppointmentRecord(deps, session, id);
-  const updated = { ...appointment, status };
+  const updated: Appointment = {
+    ...appointment,
+    status: patch.status ?? appointment.status,
+    kind: patch.kind ?? appointment.kind,
+    listingId: patch.listingId ?? appointment.listingId,
+    notes: patch.notes?.trim() ?? appointment.notes,
+    report: patch.report?.trim() ?? appointment.report,
+  };
+  if (updated.listingId && updated.listingId !== appointment.listingId && !(await deps.listings.findById(updated.listingId))) {
+    return fail("Ce bien n'existe plus.", { listingId: "Bien introuvable." });
+  }
+  if (updated.kind === "visit" && !updated.listingId) return fail("Choisissez le bien visité.", { listingId: "Bien requis pour une visite." });
   await deps.appointments.save(updated);
-  return updated;
+  return ok(updated);
 }
 
 export async function listDealRecords(deps: Pick<Deps, "deals">, session: Session | null, range?: DateRange): Promise<Deal[]> {

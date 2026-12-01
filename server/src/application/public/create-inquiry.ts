@@ -1,3 +1,4 @@
+import { siteRequestNotifications } from "../../domain/account/notifications";
 import type { Lead } from "../../domain/lead/lead";
 import { EMPTY_CRITERIA } from "../../domain/lead/lead";
 import { isValidEmail, isValidTunisianPhone } from "../../domain/shared/format";
@@ -26,7 +27,7 @@ export function validateInquiry(input: InquiryInput): Record<string, string> {
  * with the property attached and the listing's criteria pre-filled for matching.
  */
 export async function createInquiry(
-  deps: Pick<Deps, "publicListings" | "leads" | "notifications" | "agency">,
+  deps: Pick<Deps, "publicListings" | "leads" | "notifications" | "agency" | "agents">,
   slug: string,
   input: InquiryInput,
   now: Date,
@@ -63,16 +64,18 @@ export async function createInquiry(
   };
 
   await deps.leads.create(lead);
-  await deps.notifications.add({
-    id: newId("ntf"),
-    userId: listing.agentId,
-    kind: "new_lead",
-    title: `Nouvelle demande : ${lead.fullName}`,
-    body: `${listing.ref} · ${listing.title}`,
-    href: `/crm/prospects/${lead.id}`,
+  const agents = await deps.agents.list();
+  const notifications = siteRequestNotifications({
+    leadId: lead.id,
+    leadName: lead.fullName,
+    listingRef: listing.ref,
+    listingTitle: listing.title,
+    agentId: listing.agentId,
+    agentName: agents.find((agent) => agent.id === listing.agentId)?.fullName ?? "un agent",
+    adminIds: agents.filter((agent) => agent.role === "admin").map((agent) => agent.id),
     at: timestamp,
-    read: false,
   });
+  await Promise.all(notifications.map((notification) => deps.notifications.add(notification)));
 
   return ok({ leadId: lead.id });
 }

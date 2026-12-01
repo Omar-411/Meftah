@@ -64,10 +64,16 @@ export async function saveAgencySettings(deps: Pick<Deps, "agency">, session: Se
   return ok(settings);
 }
 
-export async function listNotifications(deps: Pick<Deps, "notifications">, session: Session | null, now: Date): Promise<CrmNotification[]> {
+/** The signed-in staff member's notifications that are due, newest first. The bell shows 12; the notifications page asks for more. */
+export async function listNotifications(deps: Pick<Deps, "notifications">, session: Session | null, now: Date, limit = 12): Promise<CrmNotification[]> {
   const staff = requireStaff(session);
   const all = await deps.notifications.listFor(staff.userId);
-  return all.filter((notification) => new Date(notification.at) <= now).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12);
+  return all.filter((notification) => new Date(notification.at) <= now).sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
+}
+
+export async function markNotificationRead(deps: Pick<Deps, "notifications">, session: Session | null, id: string): Promise<void> {
+  const staff = requireStaff(session);
+  if (!(await deps.notifications.markRead(staff.userId, id))) throw new NotFoundError("Notification introuvable.");
 }
 
 export async function markNotificationsRead(deps: Pick<Deps, "notifications">, session: Session | null): Promise<void> {

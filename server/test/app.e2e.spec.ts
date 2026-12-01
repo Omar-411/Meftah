@@ -126,6 +126,32 @@ describe("public API", () => {
     const notifications = await api().get("/api/crm/notifications").set("Authorization", owner).expect(200);
     expect(notifications.body.some((n: { href: string }) => n.href.endsWith(created.body.leadId))).toBe(true);
   });
+
+  it("also tells the admins, and lets each one mark only their own notification as read", async () => {
+    const featured = await api().get("/api/public/listings/featured?limit=1").expect(200);
+    const listing = featured.body[0] as { slug: string; agentId: string };
+    const created = await api()
+      .post(`/api/public/listings/${listing.slug}/inquiries`)
+      .send({ fullName: "Visiteuse Admin", phone: "98 765 431", email: "", message: "Le bien est-il encore disponible ?" })
+      .expect(201);
+    const leadId = created.body.leadId as string;
+    type Notice = { id: string; href: string; body: string; read: boolean };
+    const mine = (list: Notice[]) => list.find((notification) => notification.href.endsWith(leadId));
+
+    const admin = await tokenFor("admin@darcrm.tn");
+    const owner = await tokenFor(listing.agentId === "agent_sami" ? "sami@darcrm.tn" : "leila@darcrm.tn");
+    const adminNotice = mine((await api().get("/api/crm/notifications?limit=200").set("Authorization", admin).expect(200)).body);
+    expect(adminNotice).toMatchObject({ read: false, href: `/crm/demandes?onglet=toutes#${leadId}` });
+    expect(adminNotice?.body).toMatch(/· pour /);
+
+    await api().patch(`/api/crm/notifications/${adminNotice?.id}/read`).set("Authorization", owner).expect(404);
+    await api().patch(`/api/crm/notifications/${adminNotice?.id}/read`).set("Authorization", admin).expect(200);
+    expect(mine((await api().get("/api/crm/notifications?limit=200").set("Authorization", admin).expect(200)).body)?.read).toBe(true);
+    expect(mine((await api().get("/api/crm/notifications?limit=200").set("Authorization", owner).expect(200)).body)?.read).toBe(false);
+
+    await api().get("/api/crm/notifications?limit=0").set("Authorization", admin).expect(400);
+    expect((await api().get("/api/crm/notifications?limit=1").set("Authorization", admin).expect(200)).body).toHaveLength(1);
+  });
 });
 
 describe("role scoping", () => {
@@ -453,6 +479,66 @@ describe("message templates", () => {
   });
 });
 
+describe("appointments", () => {
+  const DAY_MS = 86_400_000;
+  const newLead = async (token: string, fullName: string) =>
+    ((await api().post("/api/crm/leads").set("Authorization", token).send({ fullName, phone: "98 222 333" })).body as { id: string }).id;
+
+  it("logs a past visit as done with its report, plans a call without a property, and requires a property for a visit", async () => {
+    const sami = await tokenFor("sami@darcrm.tn");
+    const leadId = await newLead(sami, "Rania Journal");
+
+    const past = await api()
+      .post("/api/crm/appointments")
+      .set("Authorization", sami)
+      .send({ leadId, kind: "visit", listingId: "lst_1", startsAt: new Date(Date.now() - 2 * DAY_MS).toISOString(), durationMin: 45, notes: "Première visite", report: "A aimé la terrasse.", reminderMinutesBefore: 60 })
+      .expect(201);
+    expect(past.body).toMatchObject({ status: "done", kind: "visit", report: "A aimé la terrasse.", reminderMinutesBefore: 0 });
+
+    const call = await api()
+      .post("/api/crm/appointments")
+      .set("Authorization", sami)
+      .send({ leadId, kind: "call", startsAt: new Date(Date.now() + 10 * DAY_MS).toISOString(), durationMin: 15 })
+      .expect(201);
+    expect(call.body).toMatchObject({ status: "scheduled", kind: "call", listingId: "", report: "" });
+
+    const refused = await api()
+      .post("/api/crm/appointments")
+      .set("Authorization", sami)
+      .send({ leadId, kind: "visit", startsAt: new Date(Date.now() + 11 * DAY_MS).toISOString(), durationMin: 45 })
+      .expect(422);
+    expect(refused.body.fields).toHaveProperty("listingId");
+  });
+
+  it("updates the goal, type and report, still refuses a visit without a property, and keeps who and when", async () => {
+    const sami = await tokenFor("sami@darcrm.tn");
+    const leadId = await newLead(sami, "Omar Compte-Rendu");
+    const startsAt = new Date(Date.now() + 12 * DAY_MS).toISOString();
+    const created = (
+      await api().post("/api/crm/appointments").set("Authorization", sami).send({ leadId, kind: "meeting", startsAt, durationMin: 60 }).expect(201)
+    ).body as { id: string };
+
+    const updated = await api()
+      .patch(`/api/crm/appointments/${created.id}`)
+      .set("Authorization", sami)
+      .send({ kind: "valuation", notes: "  Estimer sa villa  ", report: "Villa S+4, prix souhaité 900 000 TND.", leadId: "lead_other", startsAt: "2000-01-01T00:00:00Z" })
+      .expect(200);
+    expect(updated.body).toMatchObject({ kind: "valuation", notes: "Estimer sa villa", report: "Villa S+4, prix souhaité 900 000 TND.", leadId, startsAt });
+
+    await api().patch(`/api/crm/appointments/${created.id}`).set("Authorization", sami).send({ kind: "visit", listingId: "" }).expect(422);
+    await api().patch(`/api/crm/appointments/${created.id}`).set("Authorization", sami).send({ kind: "visit", listingId: "lst_missing" }).expect(422);
+    expect((await api().get(`/api/crm/appointments/${created.id}`).set("Authorization", sami).expect(200)).body).toMatchObject({ kind: "valuation" });
+  });
+
+  it("reads appointments saved before types and reports existed as plain visits", async () => {
+    const deps = app.get<Deps>(DEPS);
+    const sami = await tokenFor("sami@darcrm.tn");
+    const legacy = { id: "apt_legacy", agencyId: "agency_1", agentId: "agent_sami", leadId: "lead_1", listingId: "lst_1", startsAt: new Date(Date.now() + 20 * DAY_MS).toISOString(), durationMin: 30, status: "scheduled", notes: "", reminderMinutesBefore: 0 };
+    await deps.appointments.create(legacy as unknown as Parameters<Deps["appointments"]["create"]>[0]);
+    expect((await api().get("/api/crm/appointments/apt_legacy").set("Authorization", sami).expect(200)).body).toMatchObject({ kind: "visit", report: "" });
+  });
+});
+
 describe("visit reminders", () => {
   const at = (now: Date, minutesAhead: number) => new Date(now.getTime() + minutesAhead * 60_000);
 
@@ -475,7 +561,7 @@ describe("visit reminders", () => {
     const now = new Date();
     const startsAt = at(now, 40).toISOString();
     const visit = (id: string, leadId: string, listingId: string, startsAt: string) =>
-      deps.appointments.create({ id, agencyId: "agency_1", agentId: "agent_sami", leadId, listingId, startsAt, durationMin: 30, status: "scheduled", notes: "", reminderMinutesBefore: 0 });
+      deps.appointments.create({ id, agencyId: "agency_1", agentId: "agent_sami", leadId, kind: "visit", listingId, startsAt, durationMin: 30, status: "scheduled", notes: "", report: "", reminderMinutesBefore: 0 });
     await visit("apt_rem_1", lead.id, "lst_1", startsAt);
     await api().put("/api/crm/templates/visit_reminder_hour").set("Authorization", admin).send({ body: "Salut {prenom}, visite de {bien} à {heure} !" }).expect(200);
 
