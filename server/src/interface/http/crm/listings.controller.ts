@@ -1,8 +1,8 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Query } from "@nestjs/common";
-import type { z } from "zod";
-import { deleteListing, listCrmListings, saveListing, setListingState } from "../../../application/crm/listings";
+import { z } from "zod";
+import { deleteListing, listCrmListings, pageCrmListings, saveListing, setListingState } from "../../../application/crm/listings";
 import { getListingRecord } from "../../../application/crm/records";
-import type { Deps } from "../../../application/ports";
+import { CRM_LISTINGS_PAGE_SIZE, type Deps } from "../../../application/ports";
 import type { Session } from "../../../domain/auth/session";
 import type { Listing } from "../../../domain/listing/listing";
 import { DEPS } from "../../tokens";
@@ -11,6 +11,21 @@ import { CurrentSession } from "../session";
 import { unwrap, ZodPipe } from "../zod";
 
 type ListingBody = z.infer<typeof listingBody>;
+
+/** Lenient on purpose (like the public search): a bad value falls back to its default instead of a 400. */
+const optionalText = z.string().trim().min(1).optional().catch(undefined);
+const pageQuery = z.object({
+  q: optionalText,
+  ref: optionalText,
+  status: z.enum(["available", "reserved", "closed"]).optional().catch(undefined),
+  visibility: z.enum(["draft", "published"]).optional().catch(undefined),
+  transaction: z.enum(["sale", "rent"]).optional().catch(undefined),
+  agentId: optionalText,
+  sort: z.enum(["recent", "oldest", "updated"]).optional().catch(undefined),
+  period: z.enum(["week", "month", "older3m"]).optional().catch(undefined),
+  page: z.coerce.number().int().positive().catch(1),
+  pageSize: z.coerce.number().int().positive().max(100).catch(CRM_LISTINGS_PAGE_SIZE),
+});
 
 @Controller("crm/listings")
 export class CrmListingsController {
@@ -33,6 +48,12 @@ export class CrmListingsController {
     @Query("agentId") agentId?: string,
   ) {
     return listCrmListings(this.deps, session, { q, ref, status, visibility, transaction: transactionType, agentId });
+  }
+
+  /** One page of the CRM table. Declared before ":id" so "paged" is not read as an id. */
+  @Get("paged")
+  paged(@CurrentSession() session: Session | null, @Query() raw: Record<string, unknown>) {
+    return pageCrmListings(this.deps, session, pageQuery.parse(raw));
   }
 
   @Get(":id")

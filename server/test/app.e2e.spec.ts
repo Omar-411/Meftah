@@ -14,7 +14,7 @@ import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/configure-app";
 import { dispatchDueReminders, dueReminders } from "../src/application/crm/reminders";
 import type { Deps } from "../src/application/ports";
-import { ALERT_GATEWAY, DEPS } from "../src/interface/tokens";
+import { ALERT_GATEWAY, DEPS, PHOTO_STORAGE } from "../src/interface/tokens";
 
 const sent: Array<{ to: string; text: string }> = [];
 
@@ -32,10 +32,22 @@ async function tokenFor(email: string): Promise<string> {
   return token;
 }
 
+const stored: string[] = [];
+const discarded: string[] = [];
+
 beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(ALERT_GATEWAY)
     .useValue({ sendWhatsapp: async (message: { to: string; text: string }) => void sent.push(message) })
+    .overrideProvider(PHOTO_STORAGE)
+    .useValue({
+      // Stands in for Cloudinary: records what the CRM uploads and deletes.
+      store: async (_dataUrl: string, key: string) => {
+        stored.push(key);
+        return `https://cdn.test/${key}.jpg`;
+      },
+      discard: async (url: string) => void discarded.push(url),
+    })
     .compile();
   app = moduleRef.createNestApplication<NestExpressApplication>();
   configureApp(app, { corsOrigins: ["http://localhost:3000"] });
@@ -173,6 +185,26 @@ describe("role scoping", () => {
     await api().get("/api/crm/listings/lst_4").set("Authorization", sami).expect(403);
   });
 
+  it("pages the CRM listings table, within the agent's scope", async () => {
+    const admin = await tokenFor("admin@darcrm.tn");
+    const all = await api().get("/api/crm/listings").set("Authorization", admin).expect(200);
+    const first = await api().get("/api/crm/listings/paged?page=1&pageSize=2&sort=oldest").set("Authorization", admin).expect(200);
+    expect(first.body).toMatchObject({ total: all.body.length, page: 1, pageSize: 2 });
+    expect(first.body.items).toHaveLength(2);
+    const second = await api().get("/api/crm/listings/paged?page=2&pageSize=2&sort=oldest").set("Authorization", admin).expect(200);
+    expect(second.body.items[0].id).not.toBe(first.body.items[0].id);
+    // oldest first across pages
+    expect(first.body.items[1].createdAt <= second.body.items[0].createdAt).toBe(true);
+    // a page past the end is clamped to the last one; junk values fall back to defaults
+    const clamped = await api().get("/api/crm/listings/paged?page=999&pageSize=abc").set("Authorization", admin).expect(200);
+    expect(clamped.body.page).toBe(Math.max(1, Math.ceil(all.body.length / clamped.body.pageSize)));
+
+    const sami = await tokenFor("sami@darcrm.tn");
+    const own = await api().get("/api/crm/listings/paged?agentId=agent_leila&pageSize=100").set("Authorization", sami).expect(200);
+    expect(own.body.items.every((listing: { agentId: string }) => listing.agentId === "agent_sami")).toBe(true);
+    await api().get("/api/crm/listings/paged").expect(401);
+  });
+
   it("lets the admin see everything", async () => {
     const admin = await tokenFor("admin@darcrm.tn");
     const leads = await api().get("/api/crm/leads").set("Authorization", admin).expect(200);
@@ -189,6 +221,51 @@ describe("role scoping", () => {
     const leila = await tokenFor("leila@darcrm.tn");
     const notifications = await api().get("/api/crm/notifications").set("Authorization", leila).expect(200);
     expect(notifications.body.some((n: { kind: string }) => n.kind === "lead_assigned")).toBe(true);
+  });
+});
+
+describe("listing photos", () => {
+  it("stores photos sent inline from the CRM and only keeps their URL, then cleans up removed ones", async () => {
+    const sami = await tokenFor("sami@darcrm.tn");
+    const inline = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==";
+    const body = {
+      agentId: "agent_sami",
+      transaction: "rent",
+      propertyType: "apartment",
+      status: "available",
+      visibility: "draft",
+      title: "Appartement photos e2e",
+      description: "Un appartement de test suffisamment décrit pour passer la validation.",
+      price: 1_500,
+      cityId: "la-marsa",
+      district: "Corniche",
+      builtArea: 90,
+      rooms: 2,
+      photos: [
+        { id: "ph_new", fileName: "salon.jpg", url: inline, alt: "Salon" },
+        { id: "ph_ext", fileName: "vue.jpg", url: "https://example.com/vue.jpg", alt: "Vue" },
+      ],
+      internal: { ownerName: "Propriétaire", ownerPhone: "98 000 000", commissionRate: 3 },
+    };
+    const created = await api().post("/api/crm/listings").set("Authorization", sami).send(body).expect(201);
+    const ref = created.body.ref as string;
+    expect(created.body.photos.map((photo: { url: string }) => photo.url)).toEqual([`https://cdn.test/${ref}/ph_new.jpg`, "https://example.com/vue.jpg"]);
+    expect(stored).toContain(`${ref}/ph_new`);
+    const reread = await api().get(`/api/crm/listings/${created.body.id}`).set("Authorization", sami).expect(200);
+    expect(JSON.stringify(reread.body)).not.toContain("data:image");
+
+    // dropping the uploaded photo removes it from the storage; untouched photos are not re-uploaded
+    const uploadsBefore = stored.length;
+    await api()
+      .put(`/api/crm/listings/${created.body.id}`)
+      .set("Authorization", sami)
+      .send({ ...body, photos: [created.body.photos[1]] })
+      .expect(200);
+    expect(stored.length).toBe(uploadsBefore);
+    expect(discarded).toContain(`https://cdn.test/${ref}/ph_new.jpg`);
+
+    await api().delete(`/api/crm/listings/${created.body.id}`).set("Authorization", sami).expect((response) => expect(response.status).toBeLessThan(300));
+    expect(discarded).toContain("https://example.com/vue.jpg"); // handed to the storage, which ignores what it does not own
   });
 });
 
@@ -351,10 +428,24 @@ describe("users management", () => {
     await api().post("/api/crm/users").set("Authorization", await tokenFor("user@darcrm.tn")).send(staff).expect(403);
   });
 
-  it("lists every account with its role and status", async () => {
+  it("lists the agency team (admins and agents) with role and status, never website visitors", async () => {
     const list = await api().get("/api/crm/users").set("Authorization", await admin()).expect(200);
     const roles = new Set(list.body.map((account: { role: string }) => account.role));
-    expect(roles).toEqual(new Set(["admin", "agent", "user"]));
+    expect(roles).toEqual(new Set(["admin", "agent"]));
+  });
+
+  it("creates another admin who gets the same full access at once", async () => {
+    const coAdmin = { ...staff, fullName: "Sonia Co-Admin", email: "sonia.coadmin@example.tn", role: "admin" };
+    const created = await api().post("/api/crm/users").set("Authorization", await admin()).send(coAdmin).expect(201);
+    expect(created.body).toMatchObject({ role: "admin", active: true });
+
+    const login = await api().post("/api/auth/login").send({ email: coAdmin.email, password: coAdmin.password }).expect(200);
+    const token = `Bearer ${login.body.token as string}`;
+    expect(login.body.user.role).toBe("admin");
+    await api().get("/api/crm/users").set("Authorization", token).expect(200);
+    await api().get("/api/crm/settings/agency").set("Authorization", token).expect(200);
+    const leads = await api().get("/api/crm/leads").set("Authorization", token).expect(200);
+    expect(new Set(leads.body.map((lead: { agentId: string }) => lead.agentId)).size).toBeGreaterThan(1);
   });
 
   it("creates an agent who can sign in and refuses duplicates and weak input", async () => {
@@ -399,9 +490,8 @@ describe("users management", () => {
   });
 
   it("refuses to promote a visitor", async () => {
-    const list = await api().get("/api/crm/users").set("Authorization", await admin()).expect(200);
-    const visitor = list.body.find((account: { role: string }) => account.role === "user");
-    await api().patch(`/api/crm/users/${visitor.id}/role`).set("Authorization", await admin()).send({ role: "agent" }).expect(422);
+    const login = await api().post("/api/auth/login").send({ email: "user@darcrm.tn", password: "demo1234" }).expect(200);
+    await api().patch(`/api/crm/users/${login.body.user.id as string}/role`).set("Authorization", await admin()).send({ role: "agent" }).expect(422);
   });
 });
 

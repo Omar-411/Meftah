@@ -5,6 +5,8 @@ import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import type { AlertGateway, Deps } from "./application/ports";
 import { ENV, loadEnv, type Env } from "./config/env";
 import { buildDeps } from "./infrastructure/composition";
+import { CloudinaryUploader, parseCloudinaryUrl } from "./infrastructure/media/cloudinary";
+import { CloudinaryPhotoStorage, InlinePhotoStorage, type PhotoStorage } from "./infrastructure/media/photo-storage";
 import { MemoryDatabase } from "./infrastructure/persistence/memory-database";
 import { MongoDatabase } from "./infrastructure/persistence/mongo-database";
 import type { Database } from "./infrastructure/persistence/database";
@@ -26,7 +28,7 @@ import { MeController } from "./interface/http/me/me.controller";
 import { AgentsController } from "./interface/http/public/agents.controller";
 import { PublicController } from "./interface/http/public/public.controller";
 import { SessionGuard } from "./interface/http/session";
-import { ALERT_GATEWAY, AUTH_GATEWAY, DATABASE, DEPS } from "./interface/tokens";
+import { ALERT_GATEWAY, AUTH_GATEWAY, DATABASE, DEPS, PHOTO_STORAGE } from "./interface/tokens";
 
 /** Seeds an empty database once at startup and closes the connection on shutdown. */
 @Injectable()
@@ -96,9 +98,21 @@ class DatabaseLifecycle implements OnModuleInit, OnApplicationShutdown {
       },
     },
     {
+      provide: PHOTO_STORAGE,
+      inject: [ENV],
+      useFactory: (env: Env): PhotoStorage => {
+        const logger = new Logger("Photos");
+        if (!env.CLOUDINARY_URL) {
+          logger.warn("CLOUDINARY_URL absent : les photos ajoutées depuis le CRM restent dans la base (à éviter en production).");
+          return new InlinePhotoStorage();
+        }
+        return new CloudinaryPhotoStorage(new CloudinaryUploader(parseCloudinaryUrl(env.CLOUDINARY_URL)));
+      },
+    },
+    {
       provide: DEPS,
-      inject: [DATABASE, AUTH_GATEWAY, ALERT_GATEWAY],
-      useFactory: (db: Database, auth: CollectionAuthGateway, alerts: AlertGateway): Deps => buildDeps(db, auth, alerts),
+      inject: [DATABASE, AUTH_GATEWAY, ALERT_GATEWAY, PHOTO_STORAGE],
+      useFactory: (db: Database, auth: CollectionAuthGateway, alerts: AlertGateway, photos: PhotoStorage): Deps => buildDeps(db, auth, alerts, photos),
     },
     DatabaseLifecycle,
     ReminderScheduler,

@@ -6,6 +6,7 @@ import type { Appointment } from "../domain/appointment/appointment";
 import type { Session, StaffScope } from "../domain/auth/session";
 import type { Deal } from "../domain/deal/deal";
 import type { ListingStatus, TransactionType, Visibility } from "../domain/listing/catalog";
+import type { AddedPeriod, CrmListingSort } from "../domain/listing/dates";
 import type { SearchQuery } from "../domain/listing/filters";
 import type { Listing, PublicListing } from "../domain/listing/listing";
 import type { Activity, Lead, LeadStage } from "../domain/lead/lead";
@@ -69,9 +70,21 @@ export interface CrmListingQuery {
   readonly agentId?: string;
 }
 
+/** The CRM "Biens" table: the same filters, plus date order / period and one page of rows. */
+export interface CrmListingPageQuery extends CrmListingQuery {
+  readonly sort?: CrmListingSort;
+  readonly period?: AddedPeriod;
+  readonly page: number;
+  readonly pageSize: number;
+}
+
+export const CRM_LISTINGS_PAGE_SIZE = 20;
+
 /** Staff-side access to full listings. The adapter must honour the scope. */
 export interface ListingRepository {
+  /** Every matching listing (pickers, matching). Prefer `page` for tables. */
   list(scope: StaffScope, query: CrmListingQuery): Promise<Listing[]>;
+  page(scope: StaffScope, query: CrmListingPageQuery): Promise<Page<Listing>>;
   findById(id: string): Promise<Listing | null>;
   findByRef(ref: string): Promise<Listing | null>;
   nextRef(): Promise<string>;

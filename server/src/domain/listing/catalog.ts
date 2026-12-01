@@ -18,6 +18,26 @@ export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
   office: "Bureaux / Commercial",
 };
 
+/** "Je cherche {phrase}" — used by the sentence-style search. */
+export const PROPERTY_TYPE_PHRASES: Record<PropertyType, string> = {
+  apartment: "un appartement",
+  villa: "une villa",
+  duplex: "un duplex",
+  penthouse: "un penthouse",
+  land: "un terrain",
+  office: "un bureau",
+};
+
+/** Plural, lower-case: "les 9 villas à Hammamet". */
+export const PROPERTY_TYPE_PLURALS: Record<PropertyType, string> = {
+  apartment: "appartements",
+  villa: "villas et maisons",
+  duplex: "duplex",
+  penthouse: "penthouses",
+  land: "terrains",
+  office: "bureaux et locaux",
+};
+
 export const MANDATE_LABELS: Record<MandateType, string> = {
   exclusive: "Mandat exclusif",
   simple: "Mandat simple",

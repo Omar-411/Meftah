@@ -18,6 +18,11 @@ const schema = z.object({
   WHATSAPP_ACCESS_TOKEN: z.string().optional(),
   REMINDERS_ENABLED: bool.default("true"),
   PUBLIC_SITE_URL: z.string().default("http://localhost:3000"),
+  /** cloudinary://<api_key>:<api_secret>@<cloud_name> (Cloudinary dashboard → API Keys). Used by the Excel import for listing photos. */
+  CLOUDINARY_URL: z
+    .string()
+    .regex(/^cloudinary:\/\/[^:\s]+:[^@\s]+@[^\s/]+$/, "CLOUDINARY_URL doit avoir la forme cloudinary://<api_key>:<api_secret>@<cloud_name>.")
+    .optional(),
 });
 
 export type Env = Readonly<z.infer<typeof schema>> & { readonly corsOrigins: readonly string[] };

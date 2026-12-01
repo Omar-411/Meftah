@@ -1,6 +1,7 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from "@nestjs/common";
 import type { Response } from "express";
 import { ForbiddenError, NotFoundError } from "../../../application/errors";
+import { PhotoStorageError } from "../../../infrastructure/media/photo-storage";
 import type { SessionRequest } from "../session";
 
 @Catch()
@@ -18,6 +19,8 @@ export class DomainExceptionFilter implements ExceptionFilter {
       return response.status(status).json({ message: exception.message });
     }
     if (exception instanceof NotFoundError) return response.status(404).json({ message: exception.message });
+    // The photo host is down or refused the file: say so, rather than a generic 500.
+    if (exception instanceof PhotoStorageError) return response.status(502).json({ message: exception.message });
 
     if (exception instanceof HttpException) {
       const body = exception.getResponse();

@@ -53,7 +53,7 @@ export async function replaceWithAgencyData(
   admin: AdminAccount,
   rows: WorkbookRows,
   agencyContact: { phone: string },
-  options: { publish: boolean },
+  options: { publish: boolean; transform?: (listing: Listing) => Listing | null },
   now = new Date(),
 ): Promise<ImportOutcome> {
   await db.reset();
@@ -67,7 +67,12 @@ export async function replaceWithAgencyData(
   // The admin owns every listing, so its number is the "Appeler" / "WhatsApp" button on each ad.
   await db.collection<Agent>("agents").put({ ...adminAgent, phone: agencyContact.phone, whatsapp: agencyContact.phone });
 
-  const plan = planListings(rows, { agencyId: agency.id, agentId: adminAgent.id, commissionRate: adminAgent.defaultCommissionRate, publish: options.publish }, now);
+  const planned = planListings(rows, { agencyId: agency.id, agentId: adminAgent.id, commissionRate: adminAgent.defaultCommissionRate, publish: options.publish }, now);
+  // e.g. real photos from the agency's folders replace the stand-ins (see photo-folders.ts); null leaves a listing out.
+  const transform = options.transform;
+  const kept = transform ? planned.listings.flatMap((listing) => transform(listing) ?? []) : planned.listings;
+  const keptRefs = new Set(kept.map((listing) => listing.ref));
+  const plan = { listings: kept, warnings: planned.warnings.filter((warning) => keptRefs.has(warning.ref)) };
   const listings = db.collection<Listing>("listings");
   for (const listing of plan.listings) await listings.put(listing);
   return { ...plan, admin: adminAgent };

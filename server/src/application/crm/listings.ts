@@ -4,10 +4,10 @@ import type { ListingStatus, Visibility } from "../../domain/listing/catalog";
 import { isPubliclyVisible, toPublicListing, validateListing, type Listing } from "../../domain/listing/listing";
 import { slugify } from "../../domain/shared/format";
 import { newId } from "../../domain/shared/id";
-import { fail, ok, type Result } from "../../domain/shared/result";
+import { fail, ok, type Page, type Result } from "../../domain/shared/result";
 import { NotFoundError } from "../errors";
 import { assertCanAccess, requireStaff } from "../guards";
-import type { CrmListingQuery, Deps } from "../ports";
+import type { CrmListingPageQuery, CrmListingQuery, Deps } from "../ports";
 import { dispatchSavedSearchAlerts } from "./alerts";
 
 type ListingDeps = Pick<Deps, "listings" | "agents" | "agency" | "accounts" | "alerts">;
@@ -15,6 +15,12 @@ type ListingDeps = Pick<Deps, "listings" | "agents" | "agency" | "accounts" | "a
 export async function listCrmListings(deps: Pick<Deps, "listings">, session: Session | null, query: CrmListingQuery): Promise<Listing[]> {
   const staff = requireStaff(session);
   return deps.listings.list(scopeOf(staff), query);
+}
+
+/** One page of the CRM listings table (filters, date order, page), within the staff member's scope. */
+export async function pageCrmListings(deps: Pick<Deps, "listings">, session: Session | null, query: CrmListingPageQuery): Promise<Page<Listing>> {
+  const staff = requireStaff(session);
+  return deps.listings.page(scopeOf(staff), query);
 }
 
 export async function getListingForEdit(deps: Pick<Deps, "listings">, session: Session | null, ref: string): Promise<Listing> {

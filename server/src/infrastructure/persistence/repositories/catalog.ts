@@ -1,9 +1,11 @@
-import type { AgencyRepository, AgentRepository, CityCount, CrmListingQuery, ListingRepository, PublicListingRepository, UserRepository } from "../../../application/ports";
+import type { AgencyRepository, AgentRepository, CityCount, CrmListingPageQuery, CrmListingQuery, ListingRepository, PublicListingRepository, UserRepository } from "../../../application/ports";
 import type { PublicUser } from "../../../domain/account/account";
 import type { AgencySettings } from "../../../domain/agency/agency";
 import type { Agent } from "../../../domain/agent/agent";
 import { canAccess, type StaffScope } from "../../../domain/auth/session";
+import { arrangeByDate } from "../../../domain/listing/dates";
 import { matchesFilters, sortListings, type SearchQuery } from "../../../domain/listing/filters";
+import { paginate } from "../../../domain/shared/result";
 import { isPubliclyVisible, toPublicListing, type Listing, type PublicListing } from "../../../domain/listing/listing";
 import type { Collection, Database } from "../database";
 
@@ -75,6 +77,12 @@ export class CollectionListingRepository implements ListingRepository {
       .filter((listing) => !query.agentId || listing.agentId === query.agentId)
       .filter((listing) => !query.q || includesText([listing.title, listing.ref, listing.district, listing.internal.ownerName], query.q))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  /** Filters like `list`, then the date period/order of the CRM table, then one page. */
+  async page(scope: StaffScope, query: CrmListingPageQuery) {
+    const matching = await this.list(scope, query);
+    return paginate(arrangeByDate(matching, query.sort ?? "recent", query.period, new Date()), query.page, query.pageSize);
   }
 
   findById(id: string) {
