@@ -50,7 +50,7 @@ export default async function ListingsAdminPage({ searchParams }: { searchParams
         }
       />
 
-      <form method="get" className="mb-space-md grid gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto]">
+      <form method="get" className="mb-space-md grid gap-space-sm card p-space-md sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto]">
         <TextInput name="q" placeholder="Réf., titre ou quartier" defaultValue={query.q} aria-label="Rechercher un bien" />
         <SelectInput name="type" defaultValue={query.transaction ?? ""} aria-label="Transaction">
           <option value="">Vente et location</option>
@@ -82,10 +82,10 @@ export default async function ListingsAdminPage({ searchParams }: { searchParams
           action={!filtered && <ButtonLink href="/crm/biens/nouveau">Créer un bien</ButtonLink>}
         />
       ) : (
-        <div className="overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm">
+        <div className="overflow-hidden card">
           <ul className="divide-y divide-outline-variant/30">
             {listings.map((listing) => (
-              <li key={listing.id} className="flex flex-wrap items-center gap-space-md px-space-md py-space-sm">
+              <li key={listing.id} className="flex flex-wrap items-center gap-space-md px-space-md py-space-sm transition-colors hover:bg-surface-container-low/60">
                 <Link href={`/crm/biens/${listing.ref}/modifier`} className="flex min-w-[260px] flex-1 items-center gap-space-md">
                   <ListingThumb url={listing.photos[0]?.url ?? null} alt={listing.photos[0]?.alt ?? listing.title} />
                   <span className="min-w-0">

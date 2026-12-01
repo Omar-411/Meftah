@@ -19,7 +19,7 @@ export default async function AgentsPage() {
       <PageHeader title="Agents" subtitle="Activité et commissions de l'équipe." />
       <div className="grid gap-space-md md:grid-cols-2 xl:grid-cols-3">
         {rows.map((row) => (
-          <Link key={row.agent.id} href={`/crm/agents/${row.agent.id}`} className="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-shadow hover:shadow-md">
+          <Link key={row.agent.id} href={`/crm/agents/${row.agent.id}`} className="card p-space-lg card-hover">
             <div className="flex items-center gap-space-md">
               <Avatar name={row.agent.fullName} url={row.agent.avatarUrl || undefined} size={48} />
               <div className="min-w-0">

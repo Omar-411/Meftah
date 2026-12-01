@@ -9,10 +9,10 @@ import { ListingCard } from "@/components/public/listing-card";
 import { SearchForm } from "@/components/public/search-form";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { getVisitorContext, loginHrefFor } from "./visitor";
+import { whatsappLink } from "@/domain/shared/format";
 
 export default async function HomePage() {
-  const [home, visitor] = await Promise.all([getHome(getDeps()), getVisitorContext()]);
+  const home = await getHome(getDeps());
 
   return (
     <>
@@ -51,13 +51,7 @@ export default async function HomePage() {
 
         <div className="grid gap-space-lg sm:grid-cols-2 lg:grid-cols-3">
           {home.featured.map((listing) => (
-            <ListingCard
-              key={listing.id}
-              listing={listing}
-              isFavorite={visitor.favoriteIds.has(listing.id)}
-              loginHref={loginHrefFor(visitor, "/")}
-              showFavorite={visitor.canFavorite}
-            />
+            <ListingCard key={listing.id} listing={listing} />
           ))}
         </div>
       </section>
@@ -70,7 +64,7 @@ export default async function HomePage() {
               <li key={city.cityId}>
                 <Link
                   href={searchHref({ cityId: city.cityId })}
-                  className="flex items-center justify-between rounded-xl bg-surface-container-lowest px-space-md py-space-md shadow-sm transition-shadow hover:shadow-md"
+                  className="flex items-center justify-between card px-space-md py-space-md card-hover"
                 >
                   <span className="font-headline-sm text-headline-sm text-on-surface">{cityLabel(city.cityId)}</span>
                   <span className="font-label-md text-label-md text-on-surface-variant">{pluralize(city.count, "bien")}</span>
@@ -84,14 +78,14 @@ export default async function HomePage() {
       <section className="mx-auto max-w-[1200px] px-space-md py-space-xl lg:px-gutter-desktop">
         <div className="flex flex-col items-start gap-space-md rounded-2xl bg-secondary-container/40 p-space-lg md:flex-row md:items-center md:justify-between">
           <div className="max-w-xl">
-            <h2 className="font-display text-[22px] font-semibold text-on-surface">Ne ratez plus aucun nouveau bien</h2>
+            <h2 className="font-display text-[22px] font-semibold text-on-surface">Vous ne trouvez pas votre bien ?</h2>
             <p className="mt-1 font-body-md text-body-md text-on-surface-variant">
-              Enregistrez votre recherche : nous vous prévenons sur WhatsApp dès qu’un bien correspondant est publié.
+              Décrivez-nous ce que vous cherchez sur WhatsApp : un agent vous recontacte dès qu’un bien correspondant arrive.
             </p>
           </div>
-          <ButtonLink href={visitor.session ? "/annonces" : "/inscription"} variant="whatsapp" size="lg">
-            <Icon name="notifications_active" className="text-[22px]" />
-            {visitor.session ? "Lancer une recherche" : "Créer une alerte"}
+          <ButtonLink href={whatsappLink(home.agency.whatsapp, "Bonjour, je cherche un bien :")} variant="whatsapp" size="lg">
+            <Icon name="chat" className="text-[22px]" />
+            Écrire sur WhatsApp
           </ButtonLink>
         </div>
       </section>

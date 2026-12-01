@@ -45,7 +45,7 @@ export default async function MatchingPage({ searchParams }: { searchParams: Sea
       ) : view === "leads" ? (
         <ul className="space-y-space-md">
           {overview.byLead.map(({ lead, matches }) => (
-            <li key={lead.id} className="rounded-xl bg-surface-container-lowest p-space-md shadow-sm">
+            <li key={lead.id} className="card p-space-md">
               <div className="mb-space-sm flex flex-wrap items-baseline justify-between gap-space-sm">
                 <Link href={`/crm/prospects/${lead.id}`} className="font-headline-sm text-headline-sm text-primary hover:underline">{lead.fullName}</Link>
                 <span className="font-label-sm text-label-sm text-on-surface-variant">{SOURCE_LABELS[lead.source]} · {pluralize(matches.length, "bien suggéré", "biens suggérés")}</span>
@@ -70,7 +70,7 @@ export default async function MatchingPage({ searchParams }: { searchParams: Sea
       ) : (
         <ul className="space-y-space-md">
           {overview.byListing.map(({ listing, leads }) => (
-            <li key={listing.id} className="rounded-xl bg-surface-container-lowest p-space-md shadow-sm">
+            <li key={listing.id} className="card p-space-md">
               <Link href={`/crm/biens/${listing.ref}/modifier`} className="mb-space-sm flex items-center gap-space-sm hover:underline">
                 <ListingThumb url={listing.photoUrl} alt={listing.photoAlt} />
                 <span className="min-w-0">

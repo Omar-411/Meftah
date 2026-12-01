@@ -81,14 +81,11 @@ export function ListingForm({ initial, agentOptions }: ListingFormProps) {
       </div>
 
       <aside className="space-y-space-md lg:sticky lg:top-[88px] lg:self-start">
-        <div className="rounded-xl bg-surface-container-lowest p-space-md shadow-sm">
+        <div className="card p-space-md">
           <p className="mb-space-sm font-label-md text-label-md font-semibold text-on-surface">Aperçu sur le site</p>
           <div className="pointer-events-none">
             <ListingCard
               listing={toPublicListing({ ...draft, title: draft.title || "Titre de l'annonce", slug: draft.slug || "apercu" })}
-              isFavorite={false}
-              loginHref={null}
-              showFavorite={false}
             />
           </div>
           <p className="mt-space-sm flex items-center gap-1 font-label-sm text-label-sm text-on-surface-variant">

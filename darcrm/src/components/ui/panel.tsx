@@ -13,10 +13,12 @@ interface PanelProps {
 /** Dashboard card with an icon + headline-md title row. */
 export function Panel({ icon, iconClassName, title, trailing, children }: PanelProps) {
   return (
-    <section className="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
-      <div className="mb-space-sm flex items-center justify-between gap-space-sm pb-space-sm">
-        <div className="flex items-center gap-2">
-          <Icon name={icon} className={cn("text-[22px]", iconClassName ?? "text-primary")} />
+    <section className="card p-space-lg">
+      <div className="mb-space-md flex items-center justify-between gap-space-sm border-b border-outline-variant/30 pb-space-sm">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-container-low">
+            <Icon name={icon} className={cn("text-[20px]", iconClassName ?? "text-primary")} />
+          </span>
           <h2 className="font-headline-md text-headline-md text-on-surface">{title}</h2>
         </div>
         {trailing}

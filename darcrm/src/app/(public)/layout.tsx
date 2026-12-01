@@ -9,7 +9,7 @@ export default async function PublicLayout({ children }: { children: React.React
   const [agency, session] = await Promise.all([getDeps().agency.get(), readSession()]);
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader agencyName={agency.name} session={session} />
+      <SiteHeader agencyName={agency.name} agencyWhatsapp={agency.whatsapp} session={session} />
       <main className="flex-1">{children}</main>
       <SiteFooter agency={agency} />
     </div>

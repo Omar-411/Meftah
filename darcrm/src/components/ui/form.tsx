@@ -202,7 +202,7 @@ export function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+    <section className="card p-space-lg">
       <div className="mb-space-md flex items-center justify-between gap-space-sm">
         <div className="flex items-center gap-space-sm">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-container-low text-primary">

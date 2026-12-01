@@ -39,7 +39,7 @@ export function SiteFooter({ agency }: { agency: AgencySettings }) {
           <ul className="mt-space-sm space-y-2 font-body-sm text-body-sm text-on-primary/80">
             <li><Link href="/annonces?type=sale" className="hover:underline">Biens à vendre</Link></li>
             <li><Link href="/annonces?type=rent" className="hover:underline">Biens à louer</Link></li>
-            <li><Link href="/inscription" className="hover:underline">Créer une alerte WhatsApp</Link></li>
+            <li><a href={whatsappLink(agency.whatsapp, "Bonjour, je cherche un bien :")} className="hover:underline">Décrire ma recherche sur WhatsApp</a></li>
             <li><Link href="/connexion" className="hover:underline">Espace agence</Link></li>
           </ul>
         </div>

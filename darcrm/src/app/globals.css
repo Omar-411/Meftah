@@ -30,3 +30,13 @@
   .toast-in { animation: none; }
   .toast-progress { animation: none; display: none; }
 }
+
+/* Shared surface for every card, panel and toolbar. */
+@layer components {
+  .card {
+    @apply rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm;
+  }
+  .card-hover {
+    @apply transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-outline-variant/60 hover:shadow-md motion-reduce:transform-none;
+  }
+}

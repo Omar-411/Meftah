@@ -6,34 +6,34 @@ import { AuthShell } from "@/components/public/auth-shell";
 import { LoginForm, type DemoAccount } from "@/components/public/auth-forms";
 import { getDeps } from "@/infrastructure/container";
 
-export const metadata: Metadata = { title: "Connexion · DarCRM" };
+export const metadata: Metadata = { title: "Espace agence · New Bridge Real Estate" };
 
 const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   { label: "Administrateur", description: "Nadia · vue agence, agents, paramètres", email: "admin@darcrm.tn", password: "demo1234", icon: "admin_panel_settings" },
   { label: "Agent", description: "Sami · ses biens et ses prospects", email: "sami@darcrm.tn", password: "demo1234", icon: "badge" },
-  { label: "Visiteur", description: "Amine · favoris et alertes WhatsApp", email: "user@darcrm.tn", password: "demo1234", icon: "person" },
 ];
 
 type SearchParams = Promise<{ next?: string }>;
 
+/** Staff-only entrance: the public site needs no visitor account. */
 export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {
-  const { next = "/compte" } = await searchParams;
+  const { next = "/crm" } = await searchParams;
   const session = await readSession();
-  if (session) redirect(isStaff(session) ? "/crm" : "/compte");
+  if (session) redirect(isStaff(session) ? "/crm" : "/");
 
   const agency = await getDeps().agency.get();
 
   return (
     <AuthShell
-      title="Connexion"
-      subtitle="Retrouvez vos favoris et vos alertes, ou accédez à l’espace agence."
+      title="Espace agence"
+      subtitle="Connexion réservée à l’équipe de l’agence."
       panelTitle="Content de vous revoir."
       agencyName={agency.name}
       imageUrl={agency.heroImageUrl}
       points={[
-        { icon: "favorite", title: "Vos favoris", text: "Retrouvez les biens que vous avez gardés de côté." },
-        { icon: "notifications_active", title: "Alertes WhatsApp", text: "Soyez prévenu dès qu'une annonce correspond à votre recherche." },
-        { icon: "support_agent", title: "Espace agence", text: "Prospects, visites et ventes au même endroit." },
+        { icon: "home_work", title: "Vos biens", text: "Annonces, mandats et photos au même endroit." },
+        { icon: "support_agent", title: "Vos prospects", text: "Demandes du site, visites et relances." },
+        { icon: "handshake", title: "Vos ventes", text: "Suivi des affaires et des commissions." },
       ]}
     >
       <LoginForm next={next} demoAccounts={process.env.API_MODE === "http" ? [] : DEMO_ACCOUNTS} />

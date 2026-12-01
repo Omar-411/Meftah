@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "DarCRM · Tunisie Immobilier",
+  title: "New Bridge Real Estate · Immobilier en Tunisie",
   description: "CRM immobilier pour agences et conseillers en Tunisie.",
 };
 

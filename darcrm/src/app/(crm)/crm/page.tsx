@@ -123,7 +123,7 @@ function AgentSection({ data, isAdmin }: { data: AgentDashboard; isAdmin: boolea
         <StatCard icon="groups" label="Prospects actifs" value={String(data.activeLeads)} hint={`${data.hotLeads} en négociation`} href="/crm/prospects" />
         <StatCard icon="event" label="Visites aujourd'hui" value={String(data.visitsToday)} hint={`${data.visitsThisWeek} cette semaine`} href="/crm/rendez-vous" />
         <StatCard icon="payments" label="Commission du mois" value={`${formatAmountCompact(data.monthDeals.commission)} TND`} hint={pluralize(data.monthDeals.count, "vente")} />
-        <div className="rounded-xl bg-surface-container-lowest p-space-md shadow-sm">
+        <div className="card p-space-md">
           <div className="flex items-center gap-2 text-on-surface-variant">
             <Icon name="flag" className="text-[20px] text-primary" />
             <span className="font-label-md text-label-md">Objectif du mois</span>

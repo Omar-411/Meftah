@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 
 export function ProfileHeader({ profile, avatarUrl }: { profile: Profile; avatarUrl?: string }) {
   return (
-    <div className="flex items-center gap-space-md rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+    <div className="flex items-center gap-space-md card p-space-lg">
       <Avatar name={profile.fullName} url={avatarUrl || undefined} size={72} />
       <div className="min-w-0">
         <p className="truncate font-display text-[22px] font-semibold text-on-surface">{profile.fullName}</p>

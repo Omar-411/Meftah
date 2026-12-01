@@ -1,7 +1,4 @@
 // Mock imagery exported by Stitch. Replace with real uploads once storage exists.
-export const LOGO =
-  "https://lh3.googleusercontent.com/aida/AEtjO1UFg-XTY8MEAToeGJMb--QbD-vjLFOP6ALZbVvUbciYbaR7OPeJBOewqI9vI2_NiesZZULMZCise1uBCeXlGiDEh6Pa9ug8d1-b4T33Hm5pGiYtBcRk5Gm_S_iECMvLiR70SbiWcATbhRZwg2wy_RWHptc5DafFn2W9QeY692idRf4WmU0KvAswlTJQs8atx3AO45hu6yzi9ppM7pOTxtcDoK-CnHzNn_vkYZiYTs5K0aMEdqazU_QXGqE";
-
 export const AGENT_AVATAR =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuCJ8M0QxBPTfSi1lIX7pXRj8AuIjTv-QLHV1dBvsaeLjtkWXt9QyLlqo_4HvQowppWh6hss8ldsJZJBGZymwAEZx7UWcgBB7ofvDzGfa8jV7emoW2LPsmIk_H9tgx6k8bdm8_Ny8O97GG22cvfeNBS3-w28ZpGMrOHgJW-3RC3HJyIUjGDIwmfVUrG_VtfZZaRl9sXbEAqxAxNJjykK7-wA6aPGkICB-7PyZh5_Scpn35-TBww71GS9";
 

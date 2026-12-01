@@ -292,7 +292,7 @@ export function createSeed(now: Date): MockStore {
   return {
     agency: {
       id: AGENCY_ID,
-      name: "DarCRM Immobilier",
+      name: "New Bridge Real Estate",
       tagline: "Votre conseiller immobilier à La Marsa et dans le Grand Tunis",
       phone: "71 860 100",
       whatsapp: "+216 98 420 115",

@@ -9,20 +9,18 @@ import { formatAmount, telLink, whatsappLink } from "@/domain/shared/format";
 import { getDeps } from "@/infrastructure/container";
 import { Gallery } from "@/components/public/gallery";
 import { InquiryForm } from "@/components/public/inquiry-form";
-import { FavoriteButton } from "@/components/public/favorite-button";
 import { ListingCard } from "@/components/public/listing-card";
 import { Amount } from "@/components/ui/amount";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { getVisitorContext, loginHrefFor } from "../../visitor";
 
 type Params = Promise<{ slug: string }>;
 
-async function loadDetail(slug: string, userId: string | null) {
+async function loadDetail(slug: string) {
   try {
-    return await getListingDetail(getDeps(), slug, userId);
+    return await getListingDetail(getDeps(), slug, null);
   } catch (error) {
     if (error instanceof NotFoundError) notFound();
     throw error;
@@ -33,18 +31,16 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   try {
     const { listing } = await getListingDetail(getDeps(), slug, null);
-    return { title: `${listing.title} · DarCRM`, description: listing.description.slice(0, 155) };
+    return { title: `${listing.title} · New Bridge Real Estate`, description: listing.description.slice(0, 155) };
   } catch {
-    return { title: "Annonce introuvable · DarCRM" };
+    return { title: "Annonce introuvable · New Bridge Real Estate" };
   }
 }
 
 export default async function ListingDetailPage({ params }: { params: Params }) {
   const { slug } = await params;
-  const visitor = await getVisitorContext();
-  const { listing, agent, similar, isFavorite } = await loadDetail(slug, visitor.session?.role === "user" ? visitor.session.userId : null);
+  const { listing, agent, similar } = await loadDetail(slug);
 
-  const returnTo = `/annonces/${listing.slug}`;
   const perSqm = pricePerSqm(listing);
   const rentSuffix = listing.transaction === "rent" ? " / mois" : "";
   const interest = `Bonjour, je suis intéressé(e) par ${listing.ref} — ${listing.title}`;
@@ -88,7 +84,7 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
             <h2 id="facts" className="sr-only">Caractéristiques</h2>
             <dl className="grid grid-cols-2 gap-space-sm md:grid-cols-4">
               {facts.map((fact) => (
-                <div key={fact.label} className="rounded-xl bg-surface-container-lowest p-space-md shadow-sm">
+                <div key={fact.label} className="card p-space-md">
                   <dt className="flex items-center gap-1 font-label-sm text-label-sm text-on-surface-variant">
                     <Icon name={fact.icon} className="text-[16px]" />
                     {fact.label}
@@ -136,9 +132,6 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
                 )}
                 {perSqm !== null && <p className="mt-1 font-label-sm text-label-sm text-on-surface-variant">{formatAmount(perSqm)} TND / m²</p>}
               </div>
-              {visitor.canFavorite && (
-                <FavoriteButton listingId={listing.id} initial={isFavorite} loginHref={loginHrefFor(visitor, returnTo)} className="border border-outline-variant" />
-              )}
             </div>
 
             <div className="mt-space-md flex items-center gap-space-sm border-t border-outline-variant/40 pt-space-md">
@@ -162,7 +155,7 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
 
             <div className="mt-space-lg border-t border-outline-variant/40 pt-space-lg">
               <h2 className="mb-space-md font-headline-sm text-headline-sm text-on-surface">Être rappelé</h2>
-              <InquiryForm slug={listing.slug} listingRef={listing.ref} defaultName={visitor.session?.role === "user" ? visitor.session.displayName : undefined} />
+              <InquiryForm slug={listing.slug} listingRef={listing.ref} />
             </div>
           </div>
         </aside>
@@ -173,13 +166,7 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
           <h2 id="similar" className="font-display text-[22px] font-semibold text-on-surface">Biens similaires</h2>
           <div className="mt-space-md grid gap-space-lg sm:grid-cols-2 lg:grid-cols-3">
             {similar.map((item) => (
-              <ListingCard
-                key={item.id}
-                listing={item}
-                isFavorite={visitor.favoriteIds.has(item.id)}
-                loginHref={loginHrefFor(visitor, returnTo)}
-                showFavorite={visitor.canFavorite}
-              />
+              <ListingCard key={item.id} listing={item} />
             ))}
           </div>
         </section>

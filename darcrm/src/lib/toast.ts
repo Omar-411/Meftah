@@ -41,13 +41,16 @@ export const toast = {
   },
 };
 
+/** Must be the same reference on every call: useSyncExternalStore compares snapshots with Object.is. */
+const SERVER_SNAPSHOT: readonly ToastItem[] = Object.freeze([]);
+
 export const toastStore = {
   subscribe(listener: Listener) {
     listeners.add(listener);
     return () => void listeners.delete(listener);
   },
   getSnapshot: () => items,
-  getServerSnapshot: (): readonly ToastItem[] => [],
+  getServerSnapshot: () => SERVER_SNAPSHOT,
 };
 
 const MAX_DETAILS = 4;

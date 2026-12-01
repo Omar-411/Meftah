@@ -10,7 +10,7 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center gap-space-sm rounded-xl bg-surface-container-lowest px-space-lg py-space-xl text-center shadow-sm">
+    <div className="flex flex-col items-center gap-space-sm card px-space-lg py-space-xl text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-container-low text-primary">
         <Icon name={icon} className="text-[26px]" />
       </span>

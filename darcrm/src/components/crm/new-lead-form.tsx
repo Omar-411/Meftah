@@ -13,7 +13,7 @@ export function NewLeadForm({ listingOptions }: { listingOptions: ReadonlyArray<
   const manualSources = (["phone", "whatsapp", "referral", "portal", "manual"] as const).map((value) => ({ value, label: SOURCE_LABELS[value] }));
 
   return (
-    <form action={action} className="space-y-space-md rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+    <form action={action} className="space-y-space-md card p-space-lg">
       <div className="grid gap-space-md sm:grid-cols-2">
         <Field label="Nom complet" htmlFor="fullName" error={errors.fullName}>
           <TextInput id="fullName" name="fullName" error={errors.fullName} />

@@ -5,23 +5,13 @@ import type { PublicListing } from "@/domain/listing/listing";
 import { Amount } from "@/components/ui/amount";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
-import { FavoriteButton } from "./favorite-button";
 
-interface ListingCardProps {
-  listing: PublicListing;
-  isFavorite: boolean;
-  /** Where to send an anonymous visitor who taps the heart; null when signed in as a visitor. */
-  loginHref: string | null;
-  /** Staff can't hold favorites, so the heart is hidden for them. */
-  showFavorite: boolean;
-}
-
-export function ListingCard({ listing, isFavorite, loginHref, showFavorite }: ListingCardProps) {
+export function ListingCard({ listing }: { listing: PublicListing }) {
   const cover = listing.photos[0];
   const rentSuffix = listing.transaction === "rent" ? " / mois" : "";
 
   return (
-    <article className="group relative overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm transition-shadow hover:shadow-md">
+    <article className="group relative overflow-hidden card card-hover">
       <div className="relative aspect-[4/3] bg-surface-container-high">
         {cover && (
           <Image
@@ -37,9 +27,6 @@ export function ListingCard({ listing, isFavorite, loginHref, showFavorite }: Li
             {TRANSACTION_LABELS[listing.transaction]}
           </Badge>
         </div>
-        {showFavorite && (
-          <FavoriteButton listingId={listing.id} initial={isFavorite} loginHref={loginHref} className="absolute right-space-sm top-space-sm z-10" />
-        )}
       </div>
 
       <div className="p-space-md">
@@ -55,7 +42,7 @@ export function ListingCard({ listing, isFavorite, loginHref, showFavorite }: Li
         </p>
 
         <h3 className="mt-1 line-clamp-2 font-headline-sm text-headline-sm text-on-surface">
-          {/* The stretched link makes the whole card clickable while keeping the heart button usable. */}
+          {/* The stretched link makes the whole card clickable. */}
           <Link href={`/annonces/${listing.slug}`} className="after:absolute after:inset-0 after:content-['']">
             {listing.title}
           </Link>

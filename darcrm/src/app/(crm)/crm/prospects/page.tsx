@@ -64,7 +64,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Search
         }
       />
 
-      <form method="get" className="mb-space-md grid gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto]">
+      <form method="get" className="mb-space-md grid gap-space-sm card p-space-md sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto]">
         {view === "list" && <input type="hidden" name="vue" value="liste" />}
         <TextInput name="q" placeholder="Nom, téléphone ou e-mail" defaultValue={q} aria-label="Rechercher un prospect" />
         <SelectInput name="etape" defaultValue={stage ?? ""} aria-label="Étape">
@@ -115,7 +115,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Search
           </div>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm">
+        <div className="overflow-hidden card">
           <ul className="divide-y divide-outline-variant/30">
             {cards.map(({ lead, listing, agentName }) => (
               <li key={lead.id}>

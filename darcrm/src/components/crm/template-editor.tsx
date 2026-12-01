@@ -14,7 +14,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 const SAMPLE: Variables = {
   prenom: "Amine",
   agent: "Sami Trabelsi",
-  agence: "DarCRM Immobilier",
+  agence: "New Bridge Real Estate",
   telephone: "71 860 100",
   bien: "S+3 standing avec vaste terrasse",
   reference: "REF-1001",

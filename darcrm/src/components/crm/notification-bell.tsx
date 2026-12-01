@@ -20,7 +20,7 @@ export function NotificationBell({ notifications, now }: { notifications: readon
     <details className="group relative">
       <summary
         aria-label={unread > 0 ? `${unread} notifications non lues` : "Notifications"}
-        className="relative flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-low [&::-webkit-details-marker]:hidden"
+        className="relative flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-xl text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface [&::-webkit-details-marker]:hidden"
       >
         <Icon name="notifications" className="text-[24px]" />
         {unread > 0 && (
@@ -28,7 +28,7 @@ export function NotificationBell({ notifications, now }: { notifications: readon
         )}
       </summary>
 
-      <div className="absolute right-0 z-40 mt-2 w-[min(92vw,380px)] overflow-hidden rounded-xl bg-surface-container-lowest shadow-xl">
+      <div className="absolute right-0 z-40 mt-2 w-[min(92vw,380px)] overflow-hidden rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-xl">
         <div className="flex items-center justify-between border-b border-outline-variant/40 px-space-md py-space-sm">
           <p className="font-headline-sm text-headline-sm text-on-surface">Notifications</p>
           {unread > 0 && (
