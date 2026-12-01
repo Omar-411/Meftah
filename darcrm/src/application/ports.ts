@@ -140,6 +140,8 @@ export interface NotificationRepository {
   listFor(userId: string): Promise<CrmNotification[]>;
   add(notification: CrmNotification): Promise<void>;
   markAllRead(userId: string): Promise<void>;
+  /** Marks one of the user's notifications read; false when it is not theirs or does not exist. */
+  markRead(userId: string, id: string): Promise<boolean>;
 }
 
 export interface TaskQuery {

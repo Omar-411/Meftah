@@ -241,11 +241,11 @@ export function createSeed(now: Date): MockStore {
   ];
 
   const appointments: Appointment[] = [
-    { id: "apt_1", agencyId: AGENCY_ID, agentId: SAMI_ID, leadId: "lead_1", listingId: "lst_1", startsAt: at(now, 0, 10, 30), durationMin: 60, status: "scheduled", notes: "Prévoir les plans et le titre de propriété.", reminderMinutesBefore: 60 },
-    { id: "apt_2", agencyId: AGENCY_ID, agentId: SAMI_ID, leadId: "lead_2", listingId: "lst_2", startsAt: at(now, 0, 15), durationMin: 90, status: "scheduled", notes: "Contre-visite avec l'architecte.", reminderMinutesBefore: 60 },
-    { id: "apt_3", agencyId: AGENCY_ID, agentId: LEILA_ID, leadId: "lead_9", listingId: "lst_5", startsAt: at(now, 1, 11), durationMin: 60, status: "scheduled", notes: "", reminderMinutesBefore: 30 },
-    { id: "apt_4", agencyId: AGENCY_ID, agentId: SAMI_ID, leadId: "lead_6", listingId: "lst_3", startsAt: at(now, 2, 16), durationMin: 45, status: "scheduled", notes: "", reminderMinutesBefore: 1440 },
-    { id: "apt_5", agencyId: AGENCY_ID, agentId: LEILA_ID, leadId: "lead_7", listingId: "lst_4", startsAt: at(now, -4, 11), durationMin: 90, status: "done", notes: "", reminderMinutesBefore: 60 },
+    { id: "apt_1", agencyId: AGENCY_ID, agentId: SAMI_ID, leadId: "lead_1", kind: "visit", listingId: "lst_1", startsAt: at(now, 0, 10, 30), durationMin: 60, status: "scheduled", notes: "Prévoir les plans et le titre de propriété.", report: "", reminderMinutesBefore: 60 },
+    { id: "apt_2", agencyId: AGENCY_ID, agentId: SAMI_ID, leadId: "lead_2", kind: "visit", listingId: "lst_2", startsAt: at(now, 0, 15), durationMin: 90, status: "scheduled", notes: "Contre-visite avec l'architecte.", report: "", reminderMinutesBefore: 60 },
+    { id: "apt_3", agencyId: AGENCY_ID, agentId: LEILA_ID, leadId: "lead_9", kind: "visit", listingId: "lst_5", startsAt: at(now, 1, 11), durationMin: 60, status: "scheduled", notes: "", report: "", reminderMinutesBefore: 30 },
+    { id: "apt_4", agencyId: AGENCY_ID, agentId: SAMI_ID, leadId: "lead_6", kind: "visit", listingId: "lst_3", startsAt: at(now, 2, 16), durationMin: 45, status: "scheduled", notes: "", report: "", reminderMinutesBefore: 1440 },
+    { id: "apt_5", agencyId: AGENCY_ID, agentId: LEILA_ID, leadId: "lead_7", kind: "visit", listingId: "lst_4", startsAt: at(now, -4, 11), durationMin: 90, status: "done", notes: "", report: "", reminderMinutesBefore: 60 },
   ];
 
   const deal = (n: number, agentId: string, leadId: string, listingId: string, amount: number, rate: number, monthsAgo: number): Deal => {

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { roomsLabel, PROPERTY_TYPE_LABELS, TRANSACTION_LABELS } from "@/domain/listing/catalog";
+import { isNewListing } from "@/domain/listing/dates";
 import type { PublicListing } from "@/domain/listing/listing";
 import { Amount } from "@/components/ui/amount";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +27,11 @@ export function ListingCard({ listing }: { listing: PublicListing }) {
           <Badge tone="info" className="bg-surface-container-lowest/95">
             {TRANSACTION_LABELS[listing.transaction]}
           </Badge>
+          {isNewListing(listing.publishedAt, new Date()) && (
+            <Badge tone="highlight" className="shadow-sm">
+              Nouveau
+            </Badge>
+          )}
         </div>
       </div>
 

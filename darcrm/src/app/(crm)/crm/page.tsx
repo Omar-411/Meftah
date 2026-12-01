@@ -1,3 +1,4 @@
+import { appointmentSubject } from "@/domain/appointment/appointment";
 import Link from "next/link";
 import { getAdminOverview, getAgentDashboard, type AdminOverview, type AgentDashboard } from "@/application/crm/dashboard";
 import { formatAmount, formatAmountCompact, formatLongDateFr, formatRelativeFr, formatTimeFr, pluralize } from "@/domain/shared/format";
@@ -147,7 +148,7 @@ function AgentSection({ data, isAdmin }: { data: AgentDashboard; isAdmin: boolea
                   <span className="w-14 shrink-0 font-label-md text-label-md font-semibold text-primary">{formatTimeFr(new Date(item.appointment.startsAt))}</span>
                   <span className="min-w-0">
                     <span className="block truncate font-label-md text-label-md font-semibold text-on-surface">{item.leadName}</span>
-                    <span className="block truncate font-body-sm text-body-sm text-on-surface-variant">{item.listing ? `${item.listing.ref} · ${item.listing.title}` : "Bien supprimé"}</span>
+                    <span className="block truncate font-body-sm text-body-sm text-on-surface-variant">{appointmentSubject(item.appointment.kind, item.listing)}</span>
                   </span>
                 </li>
               ))}

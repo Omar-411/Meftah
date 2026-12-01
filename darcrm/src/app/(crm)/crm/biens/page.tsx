@@ -3,7 +3,16 @@ import Link from "next/link";
 import { listCrmListings } from "@/application/crm/listings";
 import type { CrmListingQuery } from "@/application/ports";
 import { PROPERTY_TYPE_LABELS, TRANSACTION_LABELS, type ListingStatus, type TransactionType, type Visibility } from "@/domain/listing/catalog";
+import {
+  ADDED_PERIOD_LABELS,
+  arrangeByDate,
+  CRM_LISTING_SORT_LABELS,
+  formatSinceFr,
+  type AddedPeriod,
+  type CrmListingSort,
+} from "@/domain/listing/dates";
 import { completenessPercent } from "@/domain/listing/listing";
+import { formatLongDateFr, formatTimeFr, pluralize } from "@/domain/shared/format";
 import { cityLabel } from "@/domain/shared/locations";
 import { getDeps } from "@/infrastructure/container";
 import { ListingRowActions } from "@/components/crm/listing-row-actions";
@@ -11,9 +20,10 @@ import { ListingStatusBadge, VisibilityBadge } from "@/components/crm/badges";
 import { ListingThumb } from "@/components/crm/listing-thumb";
 import { PageHeader } from "@/components/crm/page-header";
 import { Amount } from "@/components/ui/amount";
+import { AutoSubmitSelect } from "@/components/ui/auto-submit-select";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SelectInput, TextInput } from "@/components/ui/form";
+import { TextInput } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { requireStaffPage, loadOrRedirect } from "../_lib/guard";
 
@@ -21,12 +31,17 @@ export const metadata: Metadata = { title: "Biens" };
 
 type SearchParams = Promise<Record<string, string | undefined>>;
 
+const pick = <T extends string>(values: readonly T[], raw: string | undefined): T | undefined => values.find((value) => value === raw);
+
+const SORTS = Object.keys(CRM_LISTING_SORT_LABELS) as CrmListingSort[];
+const PERIODS = Object.keys(ADDED_PERIOD_LABELS) as AddedPeriod[];
+
 function parseQuery(params: Record<string, string | undefined>): CrmListingQuery {
   return {
     q: params.q?.trim() || undefined,
-    status: (["available", "reserved", "closed"] as const).find((value) => value === params.statut) as ListingStatus | undefined,
-    visibility: (["draft", "published"] as const).find((value) => value === params.visibilite) as Visibility | undefined,
-    transaction: (["sale", "rent"] as const).find((value) => value === params.type) as TransactionType | undefined,
+    status: pick<ListingStatus>(["available", "reserved", "closed"], params.statut),
+    visibility: pick<Visibility>(["draft", "published"], params.visibilite),
+    transaction: pick<TransactionType>(["sale", "rent"], params.type),
   };
 }
 
@@ -34,8 +49,13 @@ export default async function ListingsAdminPage({ searchParams }: { searchParams
   const session = await requireStaffPage("/crm/biens");
   const params = await searchParams;
   const query = parseQuery(params);
-  const listings = await loadOrRedirect(() => listCrmListings(getDeps(), session, query));
-  const filtered = Object.values(query).some(Boolean);
+  const sort = pick(SORTS, params.tri) ?? "recent";
+  const period = pick(PERIODS, params.ajout);
+  const now = new Date();
+
+  const all = await loadOrRedirect(() => listCrmListings(getDeps(), session, query));
+  const listings = arrangeByDate(all, sort, period, now);
+  const filtered = Object.values(query).some(Boolean) || period !== undefined;
 
   return (
     <>
@@ -50,29 +70,45 @@ export default async function ListingsAdminPage({ searchParams }: { searchParams
         }
       />
 
-      <form method="get" className="mb-space-md grid gap-space-sm card p-space-md sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto]">
+      <form method="get" className="card mb-space-md grid gap-space-sm p-space-md sm:grid-cols-2 lg:grid-cols-4">
         <TextInput name="q" placeholder="Réf., titre ou quartier" defaultValue={query.q} aria-label="Rechercher un bien" />
-        <SelectInput name="type" defaultValue={query.transaction ?? ""} aria-label="Transaction">
+        <AutoSubmitSelect name="type" defaultValue={query.transaction ?? ""} aria-label="Transaction">
           <option value="">Vente et location</option>
           <option value="sale">Vente</option>
           <option value="rent">Location</option>
-        </SelectInput>
-        <SelectInput name="visibilite" defaultValue={query.visibility ?? ""} aria-label="Visibilité">
+        </AutoSubmitSelect>
+        <AutoSubmitSelect name="visibilite" defaultValue={query.visibility ?? ""} aria-label="Visibilité">
           <option value="">En ligne et brouillons</option>
           <option value="published">En ligne</option>
           <option value="draft">Brouillons</option>
-        </SelectInput>
-        <SelectInput name="statut" defaultValue={query.status ?? ""} aria-label="Statut">
+        </AutoSubmitSelect>
+        <AutoSubmitSelect name="statut" defaultValue={query.status ?? ""} aria-label="Statut">
           <option value="">Tous les statuts</option>
           <option value="available">Disponible</option>
           <option value="reserved">Réservé</option>
           <option value="closed">Vendu / loué</option>
-        </SelectInput>
-        <div className="flex gap-space-sm">
-          <Button type="submit" variant="secondary">Filtrer</Button>
-          {filtered && <ButtonLink href="/crm/biens" variant="ghost">Effacer</ButtonLink>}
+        </AutoSubmitSelect>
+        <AutoSubmitSelect name="ajout" defaultValue={period ?? ""} aria-label="Date d'ajout">
+          <option value="">Toutes les dates d&apos;ajout</option>
+          {PERIODS.map((value) => (
+            <option key={value} value={value}>{ADDED_PERIOD_LABELS[value]}</option>
+          ))}
+        </AutoSubmitSelect>
+        <AutoSubmitSelect name="tri" defaultValue={sort} aria-label="Trier">
+          {SORTS.map((value) => (
+            <option key={value} value={value}>Tri : {CRM_LISTING_SORT_LABELS[value].toLowerCase()}</option>
+          ))}
+        </AutoSubmitSelect>
+        <div className="flex items-center gap-space-sm sm:col-span-2 lg:justify-end">
+          <Button type="submit" variant="secondary">
+            <Icon name="search" className="text-[20px]" />
+            Filtrer
+          </Button>
+          {(filtered || sort !== "recent") && <ButtonLink href="/crm/biens" variant="ghost">Effacer</ButtonLink>}
         </div>
       </form>
+
+      <p className="mb-space-sm font-label-md text-label-md text-on-surface-variant">{pluralize(listings.length, "bien")}</p>
 
       {listings.length === 0 ? (
         <EmptyState
@@ -82,28 +118,39 @@ export default async function ListingsAdminPage({ searchParams }: { searchParams
           action={!filtered && <ButtonLink href="/crm/biens/nouveau">Créer un bien</ButtonLink>}
         />
       ) : (
-        <div className="overflow-hidden card">
+        <div className="card overflow-hidden">
           <ul className="divide-y divide-outline-variant/30">
-            {listings.map((listing) => (
-              <li key={listing.id} className="flex flex-wrap items-center gap-space-md px-space-md py-space-sm transition-colors hover:bg-surface-container-low/60">
-                <Link href={`/crm/biens/${listing.ref}/modifier`} className="flex min-w-[260px] flex-1 items-center gap-space-md">
-                  <ListingThumb url={listing.photos[0]?.url ?? null} alt={listing.photos[0]?.alt ?? listing.title} />
-                  <span className="min-w-0">
-                    <span className="block truncate font-label-md text-label-md font-semibold text-on-surface">{listing.title || "Sans titre"}</span>
-                    <span className="block truncate font-body-sm text-body-sm text-on-surface-variant">
-                      {listing.ref} · {PROPERTY_TYPE_LABELS[listing.propertyType]} · {TRANSACTION_LABELS[listing.transaction]} · {listing.district ? `${listing.district}, ` : ""}{cityLabel(listing.cityId)}
+            {listings.map((listing) => {
+              const shown = sort === "updated" ? listing.updatedAt : listing.createdAt;
+              return (
+                <li key={listing.id} className="flex flex-wrap items-center gap-space-md px-space-md py-space-sm transition-colors hover:bg-surface-container-low/60">
+                  <Link href={`/crm/biens/${listing.ref}/modifier`} className="flex min-w-[260px] flex-1 items-center gap-space-md">
+                    <ListingThumb url={listing.photos[0]?.url ?? null} alt={listing.photos[0]?.alt ?? listing.title} />
+                    <span className="min-w-0">
+                      <span className="block truncate font-label-md text-label-md font-semibold text-on-surface">{listing.title || "Sans titre"}</span>
+                      <span className="block truncate font-body-sm text-body-sm text-on-surface-variant">
+                        {listing.ref} · {PROPERTY_TYPE_LABELS[listing.propertyType]} · {TRANSACTION_LABELS[listing.transaction]} · {listing.district ? `${listing.district}, ` : ""}
+                        {cityLabel(listing.cityId)}
+                      </span>
                     </span>
+                  </Link>
+                  <Amount value={listing.price} className="w-36 text-[16px]" />
+                  <span className="flex items-center gap-1.5">
+                    <VisibilityBadge visibility={listing.visibility} />
+                    <ListingStatusBadge status={listing.status} transaction={listing.transaction} />
                   </span>
-                </Link>
-                <Amount value={listing.price} className="w-36 text-[16px]" />
-                <span className="flex items-center gap-1.5">
-                  <VisibilityBadge visibility={listing.visibility} />
-                  <ListingStatusBadge status={listing.status} transaction={listing.transaction} />
-                </span>
-                <span className="hidden w-16 text-right font-label-sm text-label-sm text-on-surface-variant md:block" title="Qualité de l'annonce">{completenessPercent(listing)}%</span>
-                <ListingRowActions id={listing.id} visibility={listing.visibility} status={listing.status} />
-              </li>
-            ))}
+                  <span
+                    className="hidden w-32 font-label-sm text-label-sm text-on-surface-variant lg:block"
+                    title={`Ajouté le ${formatLongDateFr(new Date(listing.createdAt))} à ${formatTimeFr(new Date(listing.createdAt))} · modifié le ${formatLongDateFr(new Date(listing.updatedAt))}`}
+                  >
+                    <span className="block">{sort === "updated" ? "Modifié" : "Ajouté"}</span>
+                    <span className="block font-semibold text-on-surface">{formatSinceFr(shown, now)}</span>
+                  </span>
+                  <span className="hidden w-12 text-right font-label-sm text-label-sm text-on-surface-variant md:block" title="Qualité de l'annonce">{completenessPercent(listing)}%</span>
+                  <ListingRowActions id={listing.id} visibility={listing.visibility} status={listing.status} />
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

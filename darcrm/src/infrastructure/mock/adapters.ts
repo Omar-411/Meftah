@@ -1,3 +1,4 @@
+import { siteRequestNotifications } from "@/domain/account/notifications";
 import type {
   AccountDirectory,
   AccountRepository,
@@ -418,6 +419,14 @@ export class MockNotificationRepository implements NotificationRepository {
     const store = this.store();
     store.notifications = store.notifications.map((item) => (item.userId === userId ? { ...item, read: true } : item));
   }
+
+  async markRead(userId: string, id: string) {
+    const store = this.store();
+    const found = store.notifications.find((item) => item.id === id && item.userId === userId);
+    if (!found) return false;
+    store.notifications = store.notifications.map((item) => (item === found ? { ...item, read: true } : item));
+    return true;
+  }
 }
 
 /** Mock stand-in for POST /public/listings/{slug}/inquiries: what the real backend does server-side. */
@@ -448,16 +457,18 @@ export class MockInquiryGateway implements InquiryGateway {
       lastContactAt: null,
     };
     store.leads.push(lead);
-    store.notifications.push({
-      id: newId("ntf"),
-      userId: listing.agentId,
-      kind: "new_lead",
-      title: `Nouvelle demande : ${lead.fullName}`,
-      body: `${listing.ref} · ${listing.title}`,
-      href: `/crm/prospects/${lead.id}`,
-      at: timestamp,
-      read: false,
-    });
+    store.notifications.push(
+      ...siteRequestNotifications({
+        leadId: lead.id,
+        leadName: lead.fullName,
+        listingRef: listing.ref,
+        listingTitle: listing.title,
+        agentId: listing.agentId,
+        agentName: store.agents.find((agent) => agent.id === listing.agentId)?.fullName ?? "un agent",
+        adminIds: store.agents.filter((agent) => agent.role === "admin").map((agent) => agent.id),
+        at: timestamp,
+      }),
+    );
     return ok({ leadId: lead.id });
   }
 }

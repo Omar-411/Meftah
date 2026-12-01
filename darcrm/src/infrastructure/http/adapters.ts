@@ -365,8 +365,18 @@ export class HttpTemplateRepository implements TemplateRepository {
 
 export class HttpNotificationRepository implements NotificationRepository {
   constructor(private readonly http: HttpClient) {}
+  /** The server already filters by the token's user and returns the due ones, newest first. */
   listFor(_userId: string) {
-    return this.http.get<CrmNotification[]>(ENDPOINTS.crm.notifications);
+    return this.http.get<CrmNotification[]>(ENDPOINTS.crm.notifications, { limit: "200" });
+  }
+  async markRead(_userId: string, id: string) {
+    try {
+      await this.http.patch(`${ENDPOINTS.crm.notifications}/${encodeURIComponent(id)}/read`);
+      return true;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return false;
+      throw error;
+    }
   }
   async add(_notification: CrmNotification) {
     // Backend-owned: notifications are created server-side (new lead, assignment, reminders).

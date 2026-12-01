@@ -16,8 +16,8 @@ The server enforces role scoping; the front only displays.
 | Account | `GET /me/profile`, `/me/favorites`, `PUT/DELETE /me/favorites/{id}`, `GET/POST /me/saved-searches`, `PUT/DELETE /me/saved-searches/{id}`, `GET /me/alerts` |
 | Listings | `GET/POST /crm/listings`, `GET/PUT/DELETE /crm/listings/{id}`, `POST /crm/listings/{id}/publish|unpublish`. Server assigns `id`, `ref`, `slug` on POST |
 | Leads | `GET/POST /crm/leads`, `GET/PUT /crm/leads/{id}`, `GET/POST /crm/leads/{id}/activities` |
-| Agenda | `GET/POST /crm/appointments`, `GET/PATCH /crm/appointments/{id}` (status only) |
+| Agenda | `GET/POST /crm/appointments`, `GET/PATCH /crm/appointments/{id}` (PATCH: `status`, `kind`, `listingId`, `notes` = goal, `report`; a POST with a past `startsAt` is saved as `done`; `listingId` may be `""` except for `kind: "visit"`) |
 | Deals | `GET/POST /crm/deals` (POST closes the listing; one deal per lead) |
-| Other | `GET /crm/notifications`, `PATCH /crm/notifications/read`, `GET/PUT /crm/settings/agency` (admin) |
+| Other | `GET /crm/notifications?limit=1..200` (default 12, newest first), `PATCH /crm/notifications/read` (all), `PATCH /crm/notifications/{id}/read` (one; 404 if not the caller's), `GET/PUT /crm/settings/agency` (admin). A public inquiry notifies the listing's agent and every admin. |
 
 Dashboards, matching and agent performance are computed in the front's application layer from these lists.

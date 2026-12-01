@@ -1,14 +1,23 @@
-import { ActionForm } from "@/components/ui/action-form";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getWeekAgenda } from "@/application/crm/appointments";
-import { setAppointmentStatusAction } from "@/app/actions/crm";
-import { addDays, formatTimeFr, formatWeekdayShortFr, isSameDay, parseDateKey, startOfWeek, startOfDay, toDateKey, telLink } from "@/domain/shared/format";
+import { getAgenda } from "@/application/crm/appointments";
+import {
+  addDays,
+  addMonths,
+  capitalize,
+  parseDateKey,
+  parseMonthKey,
+  startOfDay,
+  startOfMonth,
+  startOfWeek,
+  toDateKey,
+  toMonthKey,
+} from "@/domain/shared/format";
 import { getDeps } from "@/infrastructure/container";
+import { MonthGrid, WeekColumns } from "@/components/crm/agenda-views";
 import { PageHeader } from "@/components/crm/page-header";
 import { ScheduleForm } from "@/components/crm/schedule-form";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/cn";
@@ -16,88 +25,94 @@ import { loadOrRedirect, requireStaffPage } from "../_lib/guard";
 
 export const metadata: Metadata = { title: "Rendez-vous" };
 
-type SearchParams = Promise<{ semaine?: string; prospect?: string }>;
+type SearchParams = Promise<{ vue?: string; mois?: string; semaine?: string; prospect?: string }>;
 
-const weekRange = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
+const MONTH_LABEL = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
+const DAY_MONTH = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
 
 export default async function AgendaPage({ searchParams }: { searchParams: SearchParams }) {
   const session = await requireStaffPage("/crm/rendez-vous");
-  const { semaine, prospect } = await searchParams;
+  const { vue, mois, semaine, prospect } = await searchParams;
   const now = new Date();
-  const weekStart = startOfWeek(parseDateKey(semaine) ?? now);
-  const agenda = await loadOrRedirect(() => getWeekAgenda(getDeps(), session, weekStart));
-
-  const days = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
-  const weekHref = (offset: number) => `/crm/rendez-vous?semaine=${toDateKey(addDays(weekStart, offset * 7))}`;
   const today = startOfDay(now);
+  const view = vue === "semaine" ? "week" : "month";
+
+  // Month view: 6 full weeks starting on the Monday before the 1st. Week view: Monday to Sunday.
+  const monthStart = startOfMonth(parseMonthKey(mois) ?? now);
+  const weekStart = startOfWeek(parseDateKey(semaine) ?? now);
+  const from = view === "month" ? startOfWeek(monthStart) : weekStart;
+  const to = addDays(from, view === "month" ? 42 : 7);
+  const agenda = await loadOrRedirect(() => getAgenda(getDeps(), session, { from, to }));
+
+  const shift = (offset: number) =>
+    view === "month"
+      ? `/crm/rendez-vous?mois=${toMonthKey(addMonths(monthStart, offset))}`
+      : `/crm/rendez-vous?vue=semaine&semaine=${toDateKey(addDays(weekStart, offset * 7))}`;
+  const title = view === "month" ? capitalize(MONTH_LABEL.format(monthStart)) : `Semaine du ${DAY_MONTH.format(weekStart)} au ${DAY_MONTH.format(addDays(weekStart, 6))}`;
+  const toggle = (target: "month" | "week", label: string, href: string) => (
+    <Link
+      href={href}
+      aria-current={view === target ? "page" : undefined}
+      className={cn(
+        "rounded-lg px-space-md py-1.5 font-label-md text-label-md transition-colors",
+        view === target ? "bg-surface-container-lowest font-semibold text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface",
+      )}
+    >
+      {label}
+    </Link>
+  );
 
   return (
     <>
       <PageHeader
         title="Rendez-vous"
-        subtitle={`Semaine du ${weekRange.format(weekStart)} au ${weekRange.format(addDays(weekStart, 6))}`}
+        subtitle="Visites et rencontres avec vos clients, avec l'objectif et le compte rendu de chacune."
         actions={
-          <div className="inline-flex items-center gap-1 rounded-lg bg-surface-container-low p-1">
-            <Link href={weekHref(-1)} aria-label="Semaine précédente" className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-surface-container-lowest">
-              <Icon name="chevron_left" className="text-[20px]" />
-            </Link>
-            <Link href="/crm/rendez-vous" className="px-space-sm font-label-md text-label-md text-on-surface">Aujourd'hui</Link>
-            <Link href={weekHref(1)} aria-label="Semaine suivante" className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-surface-container-lowest">
-              <Icon name="chevron_right" className="text-[20px]" />
-            </Link>
-          </div>
+          <ButtonLink href="#nouveau">
+            <Icon name="add" className="text-[20px]" />
+            Nouveau rendez-vous
+          </ButtonLink>
         }
       />
 
-      <div className="grid gap-space-sm md:grid-cols-7">
-        {days.map((day) => {
-          const items = agenda.items.filter((item) => isSameDay(new Date(item.appointment.startsAt), day));
-          const isToday = isSameDay(day, today);
-          return (
-            <section key={toDateKey(day)} aria-label={toDateKey(day)} className={cn("min-h-24 rounded-xl p-space-sm", isToday ? "bg-primary-fixed/40 ring-2 ring-primary-container/40" : "bg-surface-container-low")}>
-              <h2 className="mb-space-sm flex items-baseline justify-between px-1 font-label-md text-label-md font-semibold text-on-surface">
-                {formatWeekdayShortFr(day)}
-                <span className="font-label-sm text-label-sm text-on-surface-variant">{day.getDate()}</span>
-              </h2>
-              <ul className="space-y-space-sm">
-                {items.map(({ appointment, leadName, leadPhone, listing, agentName }) => (
-                  <li key={appointment.id} className={cn("rounded-lg bg-surface-container-lowest p-space-sm shadow-sm", appointment.status === "cancelled" && "opacity-60")}>
-                    <p className="font-label-md text-label-md font-semibold text-primary">{formatTimeFr(new Date(appointment.startsAt))}</p>
-                    <p className="font-label-md text-label-md font-semibold text-on-surface">{leadName}</p>
-                    <p className="truncate font-label-sm text-label-sm text-on-surface-variant">{listing ? listing.title : "Bien supprimé"}</p>
-                    {session.role === "admin" && <p className="font-label-sm text-label-sm text-outline">{agentName}</p>}
-                    {appointment.status === "scheduled" ? (
-                      <div className="mt-1.5 flex items-center gap-1">
-                        {leadPhone && (
-                          <a href={telLink(leadPhone)} aria-label={`Appeler ${leadName}`} className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-container-low text-primary">
-                            <Icon name="call" className="text-[16px]" />
-                          </a>
-                        )}
-                        <ActionForm action={setAppointmentStatusAction.bind(null, appointment.id, "done")}>
-                          <Button type="submit" size="sm" variant="ghost" aria-label="Marquer comme effectuée"><Icon name="check_circle" className="text-[18px]" /></Button>
-                        </ActionForm>
-                        <ActionForm action={setAppointmentStatusAction.bind(null, appointment.id, "cancelled")}>
-                          <Button type="submit" size="sm" variant="ghost" aria-label="Annuler le rendez-vous"><Icon name="cancel" className="text-[18px]" /></Button>
-                        </ActionForm>
-                      </div>
-                    ) : (
-                      <Badge tone={appointment.status === "done" ? "success" : "neutral"} className="mt-1.5">{appointment.status === "done" ? "Effectuée" : "Annulée"}</Badge>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
+      <div className="mb-space-md flex flex-wrap items-center justify-between gap-space-sm">
+        <div className="flex items-center gap-space-sm">
+          <div className="inline-flex items-center gap-1 rounded-xl bg-surface-container-low p-1">
+            <Link href={shift(-1)} aria-label={view === "month" ? "Mois précédent" : "Semaine précédente"} className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-surface-container-lowest">
+              <Icon name="chevron_left" className="text-[20px]" />
+            </Link>
+            <Link href={view === "month" ? "/crm/rendez-vous" : "/crm/rendez-vous?vue=semaine"} className="rounded-lg px-space-sm py-1 font-label-md text-label-md text-on-surface hover:bg-surface-container-lowest">
+              Aujourd&apos;hui
+            </Link>
+            <Link href={shift(1)} aria-label={view === "month" ? "Mois suivant" : "Semaine suivante"} className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-surface-container-lowest">
+              <Icon name="chevron_right" className="text-[20px]" />
+            </Link>
+          </div>
+          <h2 className="font-headline-md text-headline-md text-on-surface">{title}</h2>
+        </div>
+        <nav aria-label="Affichage" className="inline-flex items-center gap-1 rounded-xl bg-surface-container-low p-1">
+          {toggle("month", "Mois", `/crm/rendez-vous?mois=${toMonthKey(view === "month" ? monthStart : weekStart)}`)}
+          {toggle("week", "Semaine", `/crm/rendez-vous?vue=semaine&semaine=${toDateKey(view === "week" ? weekStart : monthStart)}`)}
+        </nav>
       </div>
 
-      <div className="mt-space-lg max-w-3xl">
-        <Panel icon="event_available" title="Planifier une visite">
+      {view === "month" ? (
+        <MonthGrid gridStart={from} month={monthStart.getMonth()} today={today} items={agenda.items} />
+      ) : (
+        <WeekColumns weekStart={weekStart} today={today} items={agenda.items} showAgent={session.role === "admin"} />
+      )}
+
+      <div id="nouveau" className="mt-space-lg max-w-3xl scroll-mt-24">
+        <Panel icon="event_available" title="Nouveau rendez-vous">
+          <p className="-mt-space-sm mb-space-md font-body-sm text-body-sm text-on-surface-variant">
+            Planifiez un rendez-vous à venir, ou choisissez une date passée pour noter une visite déjà faite.
+          </p>
           <ScheduleForm
             leadOptions={agenda.leadOptions}
             listingOptions={agenda.listingOptions}
             defaultLeadId={prospect ?? ""}
             defaultDate={toDateKey(now)}
+            todayKey={toDateKey(now)}
           />
         </Panel>
       </div>

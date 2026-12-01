@@ -2,12 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getAgencySettings, markNotificationsRead, saveAgencySettings } from "@/application/crm/admin";
-import { scheduleAppointment, setAppointmentStatus } from "@/application/crm/appointments";
+import { getAgencySettings, markNotificationRead, markNotificationsRead, saveAgencySettings } from "@/application/crm/admin";
+import { scheduleAppointment, setAppointmentStatus, updateAppointmentDetails } from "@/application/crm/appointments";
 import { createLead, logActivity, moveLeadStage, reassignLead, updateLeadCriteria } from "@/application/crm/leads";
 import { deleteListing, saveListing, setListingState } from "@/application/crm/listings";
 import type { AgencySettings } from "@/domain/agency/agency";
-import type { AppointmentStatus } from "@/domain/appointment/appointment";
+import { APPOINTMENT_KINDS, type AppointmentKind, type AppointmentStatus } from "@/domain/appointment/appointment";
 import type { ListingStatus, Visibility } from "@/domain/listing/catalog";
 import type { Listing } from "@/domain/listing/listing";
 import type { ActivityKind, LeadSource, LeadStage, SearchCriteria } from "@/domain/lead/lead";
@@ -141,6 +141,11 @@ export async function updateCriteriaAction(leadId: string, _previous: FormState,
   return stateFromResult(result, "Critères enregistrés.");
 }
 
+const appointmentKind = (data: FormData): AppointmentKind => {
+  const raw = text(data, "kind");
+  return APPOINTMENT_KINDS.find((kind) => kind === raw) ?? "visit";
+};
+
 export async function scheduleAppointmentAction(_previous: FormState, data: FormData): Promise<FormState> {
   const startsAt = new Date(`${text(data, "date")}T${text(data, "time")}:00`);
   const result = await run(async () =>
@@ -149,17 +154,34 @@ export async function scheduleAppointmentAction(_previous: FormState, data: Form
       await readSession(),
       {
         leadId: text(data, "leadId"),
+        kind: appointmentKind(data),
         listingId: text(data, "listingId"),
         startsAt: Number.isNaN(startsAt.getTime()) ? "" : startsAt.toISOString(),
         durationMin: optionalNumber(data, "durationMin") ?? 45,
         notes: text(data, "notes"),
+        report: text(data, "report"),
         reminderMinutesBefore: optionalNumber(data, "reminder") ?? 0,
       },
       new Date(),
     ),
   );
+  if (!result.ok) return stateFromResult(result, "");
+  refreshEverything();
+  await setFlash("success", result.value.status === "done" ? "Rendez-vous enregistré." : "Rendez-vous planifié.");
+  redirect(`/crm/rendez-vous/${result.value.id}`);
+}
+
+export async function updateAppointmentDetailsAction(id: string, _previous: FormState, data: FormData): Promise<FormState> {
+  const result = await run(async () =>
+    updateAppointmentDetails(getDeps(), await readSession(), id, {
+      kind: appointmentKind(data),
+      listingId: text(data, "listingId"),
+      notes: text(data, "notes"),
+      report: text(data, "report"),
+    }),
+  );
   if (result.ok) refreshEverything();
-  return stateFromResult(result, "Rendez-vous planifié.");
+  return stateFromResult(result, "Compte rendu enregistré.");
 }
 
 export async function setAppointmentStatusAction(id: string, status: AppointmentStatus): Promise<FormState> {
@@ -168,7 +190,7 @@ export async function setAppointmentStatusAction(id: string, status: Appointment
     return ok(true);
   });
   if (result.ok) refreshEverything();
-  return stateFromResult(result, status === "done" ? "Visite effectuée. Une relance est prévue demain dans vos tâches." : "Rendez-vous annulé.");
+  return stateFromResult(result, status === "done" ? "Rendez-vous effectué. Une relance est prévue demain dans vos tâches." : status === "cancelled" ? "Rendez-vous annulé." : "Rendez-vous replanifié.");
 }
 
 export async function saveSettingsAction(_previous: FormState, data: FormData): Promise<FormState> {
@@ -197,4 +219,25 @@ export async function markNotificationsReadAction(): Promise<void> {
     return ok(true);
   });
   revalidatePath("/crm", "layout");
+}
+
+/** Opening a notification marks it read, then goes where it points (only CRM pages, never another site). */
+export async function openNotificationAction(id: string, href: string): Promise<void> {
+  await run(async () => {
+    await markNotificationRead(getDeps(), await readSession(), id);
+    return ok(true);
+  });
+  revalidatePath("/crm", "layout");
+  redirect(href.startsWith("/crm") ? href : "/crm/notifications");
+}
+
+/** Inbox actions on a request from the site: handled = the client was contacted; archived = no follow-up (spam, duplicate…). */
+export async function setRequestStateAction(leadId: string, state: "handled" | "archived" | "todo"): Promise<FormState> {
+  const stage: LeadStage = state === "handled" ? "contacted" : state === "archived" ? "lost" : "new";
+  const result = await run(async () =>
+    moveLeadStage(getDeps(), await readSession(), leadId, stage, { lostReason: "Demande du site archivée" }, new Date()),
+  );
+  if (result.ok) refreshEverything();
+  const done = { handled: "Demande marquée comme traitée.", archived: "Demande archivée.", todo: "Demande remise à traiter." } as const;
+  return stateFromResult(result, done[state]);
 }

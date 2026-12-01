@@ -1,3 +1,4 @@
+import { APPOINTMENT_STATUS_LABELS, type AppointmentStatus } from "@/domain/appointment/appointment";
 import { statusLabel, type ListingStatus, type TransactionType, type Visibility } from "@/domain/listing/catalog";
 import { STAGE_LABELS, type LeadStage } from "@/domain/lead/lead";
 import type { Tone } from "@/domain/shared/tone";
@@ -22,3 +23,9 @@ export const ListingStatusBadge = ({ status, transaction }: { status: ListingSta
 
 export const VisibilityBadge = ({ visibility }: { visibility: Visibility }) =>
   visibility === "published" ? <Badge tone="info">En ligne</Badge> : <Badge tone="neutral">Brouillon</Badge>;
+
+const APPOINTMENT_TONES: Record<AppointmentStatus, Tone> = { scheduled: "info", done: "success", cancelled: "neutral" };
+
+export const AppointmentStatusBadge = ({ status, className }: { status: AppointmentStatus; className?: string }) => (
+  <Badge tone={APPOINTMENT_TONES[status]} className={className}>{APPOINTMENT_STATUS_LABELS[status]}</Badge>
+);

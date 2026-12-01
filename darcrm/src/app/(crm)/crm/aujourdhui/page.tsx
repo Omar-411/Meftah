@@ -1,3 +1,4 @@
+import { appointmentSubject } from "@/domain/appointment/appointment";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTodayView, type TodayView } from "@/application/crm/today";
@@ -65,7 +66,7 @@ export default async function TodayPage() {
                     <span className="w-14 shrink-0 font-label-md text-label-md font-semibold text-primary">{formatTimeFr(new Date(appointment.startsAt))}</span>
                     <span className="min-w-0 flex-1">
                       <Link href={`/crm/prospects/${appointment.leadId}`} className="block truncate font-label-md text-label-md font-semibold text-on-surface hover:underline">{leadName}</Link>
-                      <span className="block truncate font-body-sm text-body-sm text-on-surface-variant">{listing ? `${listing.ref} · ${listing.title}` : "Bien supprimé"}</span>
+                      <span className="block truncate font-body-sm text-body-sm text-on-surface-variant">{appointmentSubject(appointment.kind, listing)}</span>
                     </span>
                     {leadPhone && <ContactButtons phone={leadPhone} message={`Bonjour ${leadName.split(" ")[0]}, je confirme notre visite aujourd'hui à ${formatTimeFr(new Date(appointment.startsAt))}.`} />}
                   </li>

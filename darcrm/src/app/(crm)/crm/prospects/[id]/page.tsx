@@ -6,12 +6,12 @@ import { listTasks } from "@/application/crm/tasks";
 import { composeMessages } from "@/application/crm/templates";
 import { listCrmListings } from "@/application/crm/listings";
 import { reassignLeadAction, quickMoveLeadAction } from "@/app/actions/crm";
-import { APPOINTMENT_STATUS_LABELS } from "@/domain/appointment/appointment";
+import { APPOINTMENT_KIND_ICONS, appointmentSubject } from "@/domain/appointment/appointment";
 import { commissionOf } from "@/domain/deal/deal";
 import { SOURCE_ICONS, SOURCE_LABELS } from "@/domain/lead/lead";
 import { toDateKey, formatAmount, formatLongDateFr, formatTimeFr, telLink, whatsappLink } from "@/domain/shared/format";
 import { getDeps } from "@/infrastructure/container";
-import { StageBadge } from "@/components/crm/badges";
+import { AppointmentStatusBadge, StageBadge } from "@/components/crm/badges";
 import { WhatsappComposer } from "@/components/crm/whatsapp-composer";
 import { TaskForm } from "@/components/crm/task-form";
 import { TaskRow } from "@/components/crm/task-row";
@@ -111,22 +111,34 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
             <LeadActivity leadId={lead.id} activities={activities} nowIso={now.toISOString()} />
           </Panel>
 
-          <Panel icon="event" title="Visites" trailing={<ButtonLink href={`/crm/rendez-vous?prospect=${lead.id}`} size="sm" variant="secondary">Planifier</ButtonLink>}>
+          <Panel icon="event" title="Rendez-vous" trailing={<ButtonLink href={`/crm/rendez-vous?prospect=${lead.id}#nouveau`} size="sm" variant="secondary">Ajouter</ButtonLink>}>
             {appointments.length === 0 ? (
-              <p className="font-body-md text-body-md text-on-surface-variant">Aucune visite planifiée.</p>
+              <p className="font-body-md text-body-md text-on-surface-variant">Aucun rendez-vous avec ce client.</p>
             ) : (
-              <ul className="space-y-space-sm">
-                {appointments.map(({ appointment, listing: visited }) => (
-                  <li key={appointment.id} className="flex flex-wrap items-center justify-between gap-space-sm">
-                    <span>
-                      <span className="block font-label-md text-label-md font-semibold text-on-surface">
-                        {formatLongDateFr(new Date(appointment.startsAt))} · {formatTimeFr(new Date(appointment.startsAt))}
-                      </span>
-                      <span className="block font-body-sm text-body-sm text-on-surface-variant">{visited ? `${visited.ref} · ${visited.title}` : "Bien supprimé"}</span>
-                    </span>
-                    <Badge tone={appointment.status === "scheduled" ? "info" : appointment.status === "done" ? "success" : "neutral"}>{APPOINTMENT_STATUS_LABELS[appointment.status]}</Badge>
-                  </li>
-                ))}
+              <ul className="-mx-space-sm space-y-1">
+                {[...appointments]
+                  .sort((a, b) => b.appointment.startsAt.localeCompare(a.appointment.startsAt))
+                  .map(({ appointment, listing: visited }) => (
+                    <li key={appointment.id}>
+                      <Link href={`/crm/rendez-vous/${appointment.id}`} className="flex items-start justify-between gap-space-sm rounded-xl px-space-sm py-2 transition-colors hover:bg-surface-container-low">
+                        <span className="flex min-w-0 gap-space-sm">
+                          <Icon name={APPOINTMENT_KIND_ICONS[appointment.kind]} className="mt-0.5 text-[20px] text-primary" />
+                          <span className="min-w-0">
+                            <span className="block font-label-md text-label-md font-semibold text-on-surface">
+                              {formatLongDateFr(new Date(appointment.startsAt))} · {formatTimeFr(new Date(appointment.startsAt))}
+                            </span>
+                            <span className="block truncate font-body-sm text-body-sm text-on-surface-variant">{appointmentSubject(appointment.kind, visited)}</span>
+                            {appointment.report ? (
+                              <span className="mt-0.5 line-clamp-2 block font-body-sm text-body-sm text-on-surface">{appointment.report}</span>
+                            ) : (
+                              appointment.status === "done" && <span className="mt-0.5 block font-label-sm text-label-sm font-semibold text-tertiary">Compte rendu à écrire</span>
+                            )}
+                          </span>
+                        </span>
+                        <AppointmentStatusBadge status={appointment.status} />
+                      </Link>
+                    </li>
+                  ))}
               </ul>
             )}
           </Panel>

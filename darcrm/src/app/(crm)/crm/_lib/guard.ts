@@ -3,10 +3,18 @@ import { ForbiddenError, NotFoundError } from "@/application/errors";
 import { isStaff, type StaffSession } from "@/domain/auth/session";
 import { ApiError } from "@/infrastructure/http/client";
 import { readSession } from "@/infrastructure/session";
+import { isLoginHidden, LOGIN_ROUTE } from "@/infrastructure/staff-login";
 
+/**
+ * Without a staff session the CRM does not exist: when the login address is private, visitors get a plain 404
+ * instead of a redirect that would reveal where staff sign in.
+ */
 export async function requireStaffPage(returnTo = "/crm"): Promise<StaffSession> {
   const session = await readSession();
-  if (!isStaff(session)) redirect(`/connexion?next=${encodeURIComponent(returnTo)}`);
+  if (!isStaff(session)) {
+    if (isLoginHidden()) notFound();
+    redirect(`${LOGIN_ROUTE}?next=${encodeURIComponent(returnTo)}`);
+  }
   return session;
 }
 

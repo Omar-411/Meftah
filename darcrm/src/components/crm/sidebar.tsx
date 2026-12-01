@@ -14,6 +14,8 @@ export interface ShellProps {
   displayName: string;
   role: StaffRole;
   avatarUrl: string;
+  /** Site requests nobody has handled yet, shown as a badge on "Demandes". */
+  requestsToHandle: number;
 }
 
 interface SidebarProps extends ShellProps {
@@ -23,8 +25,9 @@ interface SidebarProps extends ShellProps {
   onNavigate?: () => void;
 }
 
-export function SidebarContent({ agencyName, displayName, role, avatarUrl, collapsed = false, onNavigate }: SidebarProps) {
+export function SidebarContent({ agencyName, displayName, role, avatarUrl, requestsToHandle, collapsed = false, onNavigate }: SidebarProps) {
   const pathname = usePathname();
+  const badges: Record<string, number> = { "/crm/demandes": requestsToHandle };
 
   // Shared look for every row; collapsed rows are square and centered.
   const row = cn(
@@ -62,8 +65,23 @@ export function SidebarContent({ agencyName, displayName, role, avatarUrl, colla
                   : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface",
               )}
             >
-              <Icon name={item.icon} className={cn("text-[22px]", active && "[font-variation-settings:'FILL'_1]")} />
+              <span className="relative flex">
+                <Icon name={item.icon} className={cn("text-[22px]", active && "[font-variation-settings:'FILL'_1]")} />
+                {collapsed && (badges[item.href] ?? 0) > 0 && (
+                  <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-error ring-2 ring-surface-container-lowest" />
+                )}
+              </span>
               {!collapsed && item.label}
+              {!collapsed && (badges[item.href] ?? 0) > 0 && (
+                <span
+                  className={cn(
+                    "ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold",
+                    active ? "bg-on-primary text-primary" : "bg-error text-on-error",
+                  )}
+                >
+                  {badges[item.href]}
+                </span>
+              )}
             </Link>
           );
         })}

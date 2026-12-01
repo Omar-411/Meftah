@@ -5,7 +5,8 @@ import { getListingDetail } from "@/application/public/listings";
 import { NotFoundError } from "@/application/errors";
 import { findAmenity, PROPERTY_TYPE_LABELS, roomsLabel, TRANSACTION_LABELS } from "@/domain/listing/catalog";
 import { pricePerSqm } from "@/domain/listing/listing";
-import { formatAmount, telLink, whatsappLink } from "@/domain/shared/format";
+import { formatAmount, formatLongDateFr, telLink, whatsappLink } from "@/domain/shared/format";
+import { formatSinceFr, isNewListing } from "@/domain/listing/dates";
 import { getDeps } from "@/infrastructure/container";
 import { Gallery } from "@/components/public/gallery";
 import { InquiryForm } from "@/components/public/inquiry-form";
@@ -41,6 +42,7 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
   const { slug } = await params;
   const { listing, agent, similar } = await loadDetail(slug);
 
+  const now = new Date();
   const perSqm = pricePerSqm(listing);
   const rentSuffix = listing.transaction === "rent" ? " / mois" : "";
   const interest = `Bonjour, je suis intéressé(e) par ${listing.ref} — ${listing.title}`;
@@ -72,6 +74,11 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="info">{TRANSACTION_LABELS[listing.transaction]}</Badge>
               <Badge tone="neutral">Réf. {listing.ref}</Badge>
+              {isNewListing(listing.publishedAt, now) && <Badge tone="highlight">Nouveau</Badge>}
+              <span className="flex items-center gap-1 font-label-sm text-label-sm text-on-surface-variant" title={formatLongDateFr(new Date(listing.publishedAt))}>
+                <Icon name="schedule" className="text-[16px]" />
+                Publié {formatSinceFr(listing.publishedAt, now)}
+              </span>
             </div>
             <h1 className="mt-space-sm font-display text-[26px] font-semibold leading-tight text-on-surface md:text-[30px]">{listing.title}</h1>
             <p className="mt-1 flex items-center gap-1 font-body-md text-body-md text-on-surface-variant">

@@ -6,7 +6,8 @@ import { AuthShell } from "@/components/public/auth-shell";
 import { LoginForm, type DemoAccount } from "@/components/public/auth-forms";
 import { getDeps } from "@/infrastructure/container";
 
-export const metadata: Metadata = { title: "Espace agence · New Bridge Real Estate" };
+// Kept out of search engines: staff reach it from their own bookmark.
+export const metadata: Metadata = { title: "Espace agence · New Bridge Real Estate", robots: { index: false, follow: false } };
 
 const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   { label: "Administrateur", description: "Nadia · vue agence, agents, paramètres", email: "admin@darcrm.tn", password: "demo1234", icon: "admin_panel_settings" },
