@@ -589,3 +589,13 @@ describe("visit reminders", () => {
     await api().put("/api/crm/settings/agency").set("Authorization", admin).send({ ...agency, visitRemindersEnabled: true }).expect(200);
   });
 });
+
+describe("health check", () => {
+  it("answers at /health and /api/health with the database status, without auth or secrets", async () => {
+    for (const path of ["/health", "/api/health"]) {
+      const response = await api().get(path).expect(200);
+      expect(response.body).toMatchObject({ status: "ok", database: "ok", driver: "memory" });
+      expect(JSON.stringify(response.body)).not.toMatch(/mongodb:|password|secret/i);
+    }
+  });
+});
