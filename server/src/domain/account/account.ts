@@ -30,7 +30,7 @@ export interface AlertDispatch {
   readonly sentAt: string;
 }
 
-export type NotificationKind = "new_lead" | "reminder" | "lead_assigned" | "alert_sent";
+export type NotificationKind = "new_lead" | "reminder" | "lead_assigned" | "alert_sent" | "listing_match";
 
 export interface CrmNotification {
   readonly id: string;

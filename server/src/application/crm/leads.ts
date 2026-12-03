@@ -1,15 +1,30 @@
 import type { Agent } from "../../domain/agent/agent";
 import type { Appointment } from "../../domain/appointment/appointment";
-import { scopeOf, type Session } from "../../domain/auth/session";
+import { canAccess, scopeOf, type Session } from "../../domain/auth/session";
 import type { Deal } from "../../domain/deal/deal";
-import { EMPTY_CRITERIA, STAGE_LABELS, validateLeadInput, type Activity, type ActivityKind, type Lead, type LeadSource, type LeadStage, type SearchCriteria } from "../../domain/lead/lead";
+import type { LeadSearch } from "../../domain/lead/criteria";
+import {
+  EMPTY_CRITERIA,
+  phoneKey,
+  STAGE_LABELS,
+  validateLeadInput,
+  type Activity,
+  type ActivityKind,
+  type Lead,
+  type LeadFinancing,
+  type LeadSource,
+  type LeadStage,
+  type LeadTimeline,
+  type SearchCriteria,
+} from "../../domain/lead/lead";
+import { isPubliclyVisible } from "../../domain/listing/listing";
 import { rankMatches, type MatchResult } from "../../domain/matching/matching";
 import { newId } from "../../domain/shared/id";
 import { fail, ok, type Result } from "../../domain/shared/result";
 import { NotFoundError } from "../errors";
 import { assertCanAccess, requireAdmin, requireStaff } from "../guards";
 import type { Deps, LeadQuery } from "../ports";
-import { toListingBrief, type ListingBrief } from "./types";
+import { toListingBrief, toMatchableListing, type ListingBrief, type MatchableListing } from "./types";
 
 export interface LeadCard {
   readonly lead: Lead;
@@ -98,6 +113,9 @@ export interface CreateLeadInput {
   readonly message: string;
   readonly listingId: string | null;
   readonly criteria: SearchCriteria;
+  readonly timeline?: LeadTimeline | null;
+  readonly financing?: LeadFinancing | null;
+  readonly matchAlerts?: boolean;
 }
 
 export async function createLead(deps: Pick<Deps, "leads" | "agency">, session: Session | null, input: CreateLeadInput, now: Date): Promise<Result<Lead>> {
@@ -122,8 +140,51 @@ export async function createLead(deps: Pick<Deps, "leads" | "agency">, session: 
     createdAt: timestamp,
     updatedAt: timestamp,
     lastContactAt: null,
+    timeline: input.timeline ?? null,
+    financing: input.financing ?? null,
+    matchAlerts: input.matchAlerts ?? false,
   };
   return ok(await deps.leads.create(lead));
+}
+
+export interface DuplicateLead {
+  readonly id: string;
+  readonly fullName: string;
+  readonly stage: LeadStage;
+  readonly agentName: string;
+  readonly createdAt: string;
+  /** False when the lead belongs to a colleague: the agent is told who to ask instead of getting a link. */
+  readonly canOpen: boolean;
+}
+
+/**
+ * Leads of the whole agency with the same phone number, checked while the agent types it, so a client who
+ * calls back is not created twice. Only names and stages leave the owner's scope, never contact details.
+ */
+export async function findDuplicateLeads(deps: Pick<Deps, "leads" | "agents">, session: Session | null, phone: string): Promise<DuplicateLead[]> {
+  const staff = requireStaff(session);
+  const key = phoneKey(phone);
+  if (!key) return [];
+  const [matches, agents] = await Promise.all([deps.leads.findByPhone(key), deps.agents.list()]);
+  const agentName = new Map(agents.map((agent) => [agent.id, agent.fullName]));
+  const scope = scopeOf(staff);
+  return matches
+    .map((lead) => ({
+      id: lead.id,
+      fullName: lead.fullName,
+      stage: lead.stage,
+      agentName: agentName.get(lead.agentId) ?? "un collègue",
+      createdAt: lead.createdAt,
+      canOpen: canAccess(scope, lead.agentId),
+    }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+/** Every listing on the site, as the call sheet scores them live. Colleagues' listings included: any agent can propose them. */
+export async function listMatchableListings(deps: Pick<Deps, "listings">, session: Session | null): Promise<MatchableListing[]> {
+  requireStaff(session);
+  const listings = await deps.listings.list({ kind: "all" }, {});
+  return listings.filter(isPubliclyVisible).map(toMatchableListing);
 }
 
 async function loadOwnedLead(deps: Pick<Deps, "leads">, session: Session | null, id: string): Promise<{ lead: Lead; staffId: string; staffName: string }> {
@@ -242,9 +303,17 @@ export async function reassignLead(
   return ok(updated);
 }
 
-export async function updateLeadCriteria(deps: Pick<Deps, "leads">, session: Session | null, leadId: string, criteria: SearchCriteria, now: Date): Promise<Result<Lead>> {
+/** What the client is looking for and how serious they are, edited together from the prospect page. */
+export async function updateLeadSearch(deps: Pick<Deps, "leads">, session: Session | null, leadId: string, search: LeadSearch, now: Date): Promise<Result<Lead>> {
   const { lead } = await loadOwnedLead(deps, session, leadId);
-  const updated = { ...lead, criteria, updatedAt: now.toISOString() };
+  const updated: Lead = {
+    ...lead,
+    criteria: search.criteria,
+    timeline: search.timeline,
+    financing: search.financing,
+    matchAlerts: search.matchAlerts,
+    updatedAt: now.toISOString(),
+  };
   await deps.leads.save(updated);
   return ok(updated);
 }

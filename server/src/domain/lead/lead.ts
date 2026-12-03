@@ -66,6 +66,58 @@ export interface SearchCriteria {
   readonly budgetMax?: number;
   readonly minRooms?: number;
   readonly minArea?: number;
+  /** Must-haves (amenity ids from the catalog): a listing without one loses points. */
+  readonly amenityIds?: readonly string[];
+}
+
+/** How soon the client wants to move: with financing, it tells a hot prospect from a cold one. */
+export type LeadTimeline = "now" | "within_3_months" | "later";
+export type LeadFinancing = "cash" | "loan_approved" | "loan_pending" | "must_sell";
+export type LeadTemperature = "hot" | "warm" | "cold";
+
+export const LEAD_TIMELINES: readonly LeadTimeline[] = ["now", "within_3_months", "later"];
+export const LEAD_FINANCINGS: readonly LeadFinancing[] = ["cash", "loan_approved", "loan_pending", "must_sell"];
+
+export const TIMELINE_LABELS: Record<LeadTimeline, string> = {
+  now: "Immédiat",
+  within_3_months: "Moins de 3 mois",
+  later: "Pas pressé",
+};
+
+export const FINANCING_LABELS: Record<LeadFinancing, string> = {
+  cash: "Comptant",
+  loan_approved: "Crédit accordé",
+  loan_pending: "Crédit à obtenir",
+  must_sell: "Doit vendre d'abord",
+};
+
+export const TEMPERATURE_LABELS: Record<LeadTemperature, string> = {
+  hot: "Client chaud",
+  warm: "Client tiède",
+  cold: "Client froid",
+};
+
+/**
+ * Hot / warm / cold from how soon the client wants to move and, for a purchase, how they pay.
+ * Null until the agent has asked about the timeline.
+ */
+export function leadTemperature(lead: {
+  readonly timeline?: LeadTimeline | null;
+  readonly financing?: LeadFinancing | null;
+  readonly criteria: Pick<SearchCriteria, "transaction">;
+}): LeadTemperature | null {
+  if (!lead.timeline) return null;
+  const urgency = { now: 2, within_3_months: 1, later: 0 }[lead.timeline];
+  if (lead.criteria.transaction === "rent" || !lead.financing) return urgency === 2 ? "hot" : urgency === 1 ? "warm" : "cold";
+  const means = { cash: 2, loan_approved: 2, loan_pending: 1, must_sell: 0 }[lead.financing];
+  const total = urgency + means;
+  return total >= 3 ? "hot" : total >= 2 ? "warm" : "cold";
+}
+
+/** The 8 local digits of a Tunisian number, so "+216 98 123 456" and "98123456" are the same client. Empty when too short to compare. */
+export function phoneKey(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  return digits.length >= 8 ? digits.slice(-8) : "";
 }
 
 export interface Lead {
@@ -84,6 +136,10 @@ export interface Lead {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly lastContactAt: string | null;
+  readonly timeline?: LeadTimeline | null;
+  readonly financing?: LeadFinancing | null;
+  /** Tell the agent when a newly published listing matches this search. */
+  readonly matchAlerts?: boolean;
 }
 
 export interface Activity {

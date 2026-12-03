@@ -7,6 +7,7 @@ import type { Session } from "../../../domain/auth/session";
 import type { Listing } from "../../../domain/listing/listing";
 import { DEPS } from "../../tokens";
 import { listingBody } from "../schemas";
+import { Audit, findListing } from "../audit";
 import { CurrentSession } from "../session";
 import { unwrap, ZodPipe } from "../zod";
 
@@ -62,29 +63,34 @@ export class CrmListingsController {
   }
 
   @Post()
+  @Audit("listing.create")
   async create(@Body(new ZodPipe(listingBody)) body: ListingBody, @CurrentSession() session: Session | null) {
     return unwrap(await saveListing(this.deps, session, await this.toDraft(body, ""), new Date()));
   }
 
   @Put(":id")
+  @Audit("listing.update", { resolve: findListing })
   async update(@Param("id") id: string, @Body(new ZodPipe(listingBody)) body: ListingBody, @CurrentSession() session: Session | null) {
     await getListingRecord(this.deps, session, id);
     return unwrap(await saveListing(this.deps, session, await this.toDraft(body, id), new Date()));
   }
 
   @Post(":id/publish")
+  @Audit("listing.publish", { resolve: findListing })
   @HttpCode(200)
   async publish(@Param("id") id: string, @CurrentSession() session: Session | null) {
     return unwrap(await setListingState(this.deps, session, id, { visibility: "published" }, new Date()));
   }
 
   @Post(":id/unpublish")
+  @Audit("listing.unpublish", { resolve: findListing })
   @HttpCode(200)
   async unpublish(@Param("id") id: string, @CurrentSession() session: Session | null) {
     return unwrap(await setListingState(this.deps, session, id, { visibility: "draft" }, new Date()));
   }
 
   @Delete(":id")
+  @Audit("listing.delete", { resolve: findListing, before: true })
   @HttpCode(204)
   async remove(@Param("id") id: string, @CurrentSession() session: Session | null) {
     await deleteListing(this.deps, session, id);

@@ -6,6 +6,7 @@ import type { Deps } from "../../../application/ports";
 import type { Session } from "../../../domain/auth/session";
 import { DEPS } from "../../tokens";
 import { agencyBody, dealBody } from "../schemas";
+import { Audit, findDealListing } from "../audit";
 import { CurrentSession } from "../session";
 import { unwrap, ZodPipe } from "../zod";
 
@@ -26,6 +27,7 @@ export class CrmDealsController {
   }
 
   @Post()
+  @Audit("deal.create", { resolve: findDealListing })
   async create(@Body(new ZodPipe(dealBody)) body: z.infer<typeof dealBody>, @CurrentSession() session: Session | null) {
     return unwrap(await recordDeal(this.deps, session, body, new Date()));
   }
@@ -66,6 +68,7 @@ export class CrmSettingsController {
   }
 
   @Put("agency")
+  @Audit("settings.agency", { noTarget: true })
   async save(@Body(new ZodPipe(agencyBody)) body: z.infer<typeof agencyBody>, @CurrentSession() session: Session | null) {
     const current = await this.deps.agency.get();
     return unwrap(await saveAgencySettings(this.deps, session, { ...body, id: current.id }));

@@ -1,7 +1,9 @@
 import { matchesFilters } from "../../domain/listing/filters";
 import { formatAmount } from "../../domain/shared/format";
 import { newId } from "../../domain/shared/id";
-import type { PublicListing } from "../../domain/listing/listing";
+import type { Listing, PublicListing } from "../../domain/listing/listing";
+import { isOpenStage } from "../../domain/lead/lead";
+import { ALERT_MATCH_SCORE, hasCriteria, scoreListing } from "../../domain/matching/matching";
 import type { Deps } from "../ports";
 
 /**
@@ -36,4 +38,30 @@ export async function dispatchSavedSearchAlerts(
     });
   }
   return matching.length;
+}
+
+/**
+ * Called with the saved listing when it goes on the site: tells each agent about their open prospects
+ * (alerts switched on) that it fits well, so they can call the client back before anyone else does.
+ */
+export async function notifyMatchingLeads(deps: Pick<Deps, "leads" | "notifications">, listing: Listing, now: Date): Promise<number> {
+  const leads = await deps.leads.list({ kind: "all" }, {});
+  let sent = 0;
+  for (const lead of leads) {
+    if (!lead.matchAlerts || !isOpenStage(lead.stage) || !hasCriteria(lead.criteria)) continue;
+    const match = scoreListing(lead.criteria, listing);
+    if (!match || match.score < ALERT_MATCH_SCORE) continue;
+    await deps.notifications.add({
+      id: newId("ntf"),
+      userId: lead.agentId,
+      kind: "listing_match",
+      title: `Nouveau bien pour ${lead.fullName}`,
+      body: `${listing.ref} · ${listing.title} correspond à ${match.score} % à sa recherche.`,
+      href: `/crm/prospects/${lead.id}`,
+      at: now.toISOString(),
+      read: false,
+    });
+    sent += 1;
+  }
+  return sent;
 }

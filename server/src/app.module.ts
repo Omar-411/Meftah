@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, Module, OnApplicationShutdown, OnModuleInit } from "@nestjs/common";
-import { APP_FILTER, APP_GUARD } from "@nestjs/core";
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { JwtModule } from "@nestjs/jwt";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import type { AlertGateway, Deps } from "./application/ports";
@@ -14,7 +14,9 @@ import { CollectionAuthGateway } from "./infrastructure/persistence/repositories
 import { bootstrapDatabase, ensureAdmin } from "./infrastructure/seed/seed-loader";
 import { CloudApiAlertGateway, LogAlertGateway } from "./infrastructure/whatsapp/alert-gateways";
 import { AuthController } from "./interface/http/auth/auth.controller";
+import { AuditInterceptor } from "./interface/http/audit";
 import { CrmAppointmentsController } from "./interface/http/crm/appointments.controller";
+import { CrmAuditController } from "./interface/http/crm/audit.controller";
 import { CrmDealsController, CrmNotificationsController, CrmSettingsController } from "./interface/http/crm/deals-and-settings.controller";
 import { CrmLeadsController } from "./interface/http/crm/leads.controller";
 import { CrmListingsController } from "./interface/http/crm/listings.controller";
@@ -77,6 +79,7 @@ class DatabaseLifecycle implements OnModuleInit, OnApplicationShutdown {
     CrmUsersController,
     CrmTasksController,
     CrmTemplatesController,
+    CrmAuditController,
   ],
   providers: [
     { provide: ENV, useFactory: () => loadEnv() },
@@ -119,6 +122,8 @@ class DatabaseLifecycle implements OnModuleInit, OnApplicationShutdown {
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: SessionGuard },
     { provide: APP_FILTER, useClass: DomainExceptionFilter },
+    // Writes the activity log for every handler tagged with @Audit, once it has succeeded.
+    { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
   ],
 })
 export class AppModule {}

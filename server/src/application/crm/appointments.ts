@@ -164,7 +164,7 @@ export async function scheduleAppointment(
     report: input.report.trim(),
     reminderMinutesBefore: past ? 0 : input.reminderMinutesBefore,
   };
-  await deps.appointments.create(appointment);
+  const saved = await deps.appointments.create(appointment);
 
   if (!past && input.kind === "visit" && (lead.stage === "new" || lead.stage === "contacted")) {
     await deps.leads.save({ ...lead, stage: "visit_scheduled", updatedAt: now.toISOString() });
@@ -176,12 +176,12 @@ export async function scheduleAppointment(
       kind: "reminder",
       title: `${APPOINTMENT_KIND_LABELS[input.kind]} avec ${lead.fullName}`,
       body: listing ? `${listing.ref} · ${listing.title}` : input.notes.trim() || APPOINTMENT_KIND_LABELS[input.kind],
-      href: `/crm/rendez-vous/${appointment.id}`,
+      href: `/crm/rendez-vous/${saved.id}`,
       at: new Date(start.getTime() - appointment.reminderMinutesBefore * 60_000).toISOString(),
       read: false,
     });
   }
-  return ok(appointment);
+  return ok(saved);
 }
 
 export interface AppointmentDetailsInput {
@@ -247,4 +247,13 @@ export async function setAppointmentStatus(
     doneAt: null,
     createdAt: now.toISOString(),
   });
+}
+
+/** Removes an appointment for good (a mistake, a duplicate). To keep a trace, cancel it instead. */
+export async function deleteAppointment(deps: Pick<Deps, "appointments">, session: Session | null, id: string): Promise<void> {
+  const staff = requireStaff(session);
+  const appointment = await deps.appointments.findById(id);
+  if (!appointment) throw new NotFoundError("Rendez-vous introuvable.");
+  assertCanAccess(scopeOf(staff), appointment.agentId);
+  await deps.appointments.remove(id);
 }

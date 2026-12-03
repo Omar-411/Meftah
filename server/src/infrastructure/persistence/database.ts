@@ -23,6 +23,7 @@ export const COLLECTIONS = [
   "tasks",
   "templates",
   "reminders",
+  "auditLog",
 ] as const;
 
 export type CollectionName = (typeof COLLECTIONS)[number];

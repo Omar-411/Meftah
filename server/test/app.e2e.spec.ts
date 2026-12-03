@@ -675,6 +675,21 @@ describe("appointments", () => {
     expect((await api().get(`/api/crm/appointments/${created.id}`).set("Authorization", sami).expect(200)).body).toMatchObject({ kind: "valuation" });
   });
 
+  it("deletes an appointment for its agent only", async () => {
+    const sami = await tokenFor("sami@darcrm.tn");
+    const leila = await tokenFor("leila@darcrm.tn");
+    const leadId = await newLead(sami, "Omar Suppression");
+    const startsAt = new Date(Date.now() + 14 * DAY_MS).toISOString();
+    const created = (
+      await api().post("/api/crm/appointments").set("Authorization", sami).send({ leadId, kind: "meeting", startsAt, durationMin: 30 }).expect(201)
+    ).body as { id: string };
+
+    await api().delete(`/api/crm/appointments/${created.id}`).set("Authorization", leila).expect(403);
+    await api().delete(`/api/crm/appointments/${created.id}`).set("Authorization", sami).expect(204);
+    await api().get(`/api/crm/appointments/${created.id}`).set("Authorization", sami).expect(404);
+    await api().delete(`/api/crm/appointments/${created.id}`).set("Authorization", sami).expect(404);
+  });
+
   it("reads appointments saved before types and reports existed as plain visits", async () => {
     const deps = app.get<Deps>(DEPS);
     const sami = await tokenFor("sami@darcrm.tn");
@@ -742,5 +757,148 @@ describe("health check", () => {
       expect(response.body).toMatchObject({ status: "ok", database: "ok", driver: "memory" });
       expect(JSON.stringify(response.body)).not.toMatch(/mongodb:|password|secret/i);
     }
+  });
+});
+
+describe("activity log (Timestamps)", () => {
+  type Entry = { action: string; actorName: string; actorRole: string; targetId: string | null; targetLabel: string | null; targetRef: string | null; at: string };
+
+  const listingDraft = {
+    agentId: "agent_sami",
+    transaction: "sale",
+    propertyType: "apartment",
+    status: "available",
+    visibility: "draft",
+    title: "Journal e2e duplex",
+    description: "Un bien de test suffisamment décrit pour passer la validation du formulaire.",
+    price: 500_000,
+    cityId: "la-marsa",
+    district: "Corniche",
+    builtArea: 150,
+    rooms: 4,
+    photos: [{ id: "ph_j", fileName: "salon.jpg", url: "https://example.com/journal.jpg", alt: "Salon" }],
+    internal: { ownerName: "Propriétaire", ownerPhone: "98 000 000", commissionRate: 3 },
+  };
+
+  it("records who did what to which record, including deletes, and only for successful requests", async () => {
+    const sami = await tokenFor("sami@darcrm.tn");
+    const admin = await tokenFor("admin@darcrm.tn");
+    const created = await api().post("/api/crm/listings").set("Authorization", sami).send(listingDraft).expect(201);
+    await api().post(`/api/crm/listings/${created.body.id}/publish`).set("Authorization", sami).expect(200);
+    await api().put("/api/crm/listings/lst_4").set("Authorization", sami).send(listingDraft).expect(403);
+    await api().delete(`/api/crm/listings/${created.body.id}`).set("Authorization", sami).expect(204);
+
+    const log = await api().get("/api/crm/audit").query({ category: "listing", pageSize: 200 }).set("Authorization", admin).expect(200);
+    const mine = (log.body.entries as Entry[]).filter((entry) => entry.targetId === created.body.id);
+    expect(mine.map((entry) => entry.action)).toEqual(["listing.delete", "listing.publish", "listing.create"]);
+    for (const entry of mine) {
+      expect(entry).toMatchObject({ actorName: expect.any(String), actorRole: "agent", targetRef: created.body.ref });
+      expect(entry.targetLabel).toContain("Journal e2e duplex");
+    }
+    // The refused update on a colleague's listing left no trace.
+    expect((log.body.entries as Entry[]).some((entry) => entry.targetId === "lst_4" && entry.action === "listing.update")).toBe(false);
+    expect(log.body.actors.length).toBeGreaterThan(0);
+  });
+
+  it("logs sign-ins and site inquiries, filters by person, and is reserved to admins", async () => {
+    const admin = await tokenFor("admin@darcrm.tn");
+    const leila = await tokenFor("leila@darcrm.tn");
+    const listing = (await api().get("/api/public/listings/featured?limit=1").expect(200)).body[0] as { slug: string; id: string };
+    await api().post(`/api/public/listings/${listing.slug}/inquiries`).send({ fullName: "Visiteur Journal", phone: "98 123 456", email: "", message: "Bonjour, est-il disponible ?" }).expect(201);
+
+    const site = await api().get("/api/crm/audit").query({ category: "site" }).set("Authorization", admin).expect(200);
+    expect((site.body.entries as Entry[])[0]).toMatchObject({ action: "site.inquiry", actorName: "Visiteur Journal", actorRole: "visitor", targetId: listing.id });
+
+    const logins = await api().get("/api/crm/audit").query({ category: "auth", pageSize: 200 }).set("Authorization", admin).expect(200);
+    const agentLogin = (logins.body.entries as Entry[]).find((entry) => entry.action === "auth.login" && entry.actorRole === "agent");
+    expect(agentLogin).toBeDefined();
+    const agentId = (logins.body.actors as Array<{ id: string; name: string }>).find((actor) => actor.name === agentLogin!.actorName)?.id;
+    const filtered = await api().get("/api/crm/audit").query({ actorId: agentId }).set("Authorization", admin).expect(200);
+    expect(filtered.body.total).toBeGreaterThan(0);
+    expect((filtered.body.entries as Entry[]).every((entry) => entry.actorName === agentLogin!.actorName)).toBe(true);
+
+    await api().get("/api/crm/audit").set("Authorization", leila).expect(403);
+    await api().get("/api/crm/audit").expect(401);
+  });
+});
+
+describe("call sheet", () => {
+  it("finds a duplicate phone across the agency, with only name, stage and owner for a colleague's lead", async () => {
+    const sami = await tokenFor("sami@darcrm.tn");
+    // lead_7 (Leila Gharbi, 93 551 020) belongs to Leila: Sami is told it exists, without a link or contact details.
+    const found = await api().get("/api/crm/leads/duplicates").query({ phone: "+216 93 551 020" }).set("Authorization", sami).expect(200);
+    expect(found.body).toHaveLength(1);
+    expect(found.body[0]).toMatchObject({ id: "lead_7", fullName: "Leila Gharbi", canOpen: false });
+    expect(found.body[0].phone).toBeUndefined();
+    expect(found.body[0].email).toBeUndefined();
+
+    const own = await api().get("/api/crm/leads/duplicates").query({ phone: "50123456" }).set("Authorization", sami).expect(200);
+    expect(own.body[0]).toMatchObject({ id: "lead_4", canOpen: true });
+    await api().get("/api/crm/leads/duplicates").query({ phone: "123" }).set("Authorization", sami).expect(200, []);
+    await api().get("/api/crm/leads/duplicates").query({ phone: "93551020" }).expect(401);
+  });
+
+  it("stores the search with must-haves and qualification, and keeps them when an older client saves without them", async () => {
+    const sami = await tokenFor("sami@darcrm.tn");
+    const created = await api()
+      .post("/api/crm/leads")
+      .set("Authorization", sami)
+      .send({
+        fullName: "Client Fiche Appel",
+        phone: "97 000 111",
+        source: "phone",
+        criteria: { transaction: "sale", propertyTypes: ["villa"], cityIds: ["gammarth"], budgetMax: 900_000, amenityIds: ["pool"] },
+        timeline: "now",
+        financing: "loan_approved",
+        matchAlerts: true,
+      })
+      .expect(201);
+    const lead = (await api().get(`/api/crm/leads/${created.body.id}`).set("Authorization", sami).expect(200)).body;
+    expect(lead).toMatchObject({ timeline: "now", financing: "loan_approved", matchAlerts: true, criteria: { amenityIds: ["pool"] } });
+
+    const { timeline: _t, financing: _f, matchAlerts: _m, ...older } = lead;
+    await api().put(`/api/crm/leads/${lead.id}`).set("Authorization", sami).send({ ...older, message: "Rappelé" }).expect(200);
+    const kept = (await api().get(`/api/crm/leads/${lead.id}`).set("Authorization", sami).expect(200)).body;
+    expect(kept).toMatchObject({ message: "Rappelé", timeline: "now", financing: "loan_approved", matchAlerts: true });
+
+    await api().post("/api/crm/leads").set("Authorization", sami).send({ fullName: "Mauvais délai", phone: "97 000 112", timeline: "tomorrow" }).expect(400);
+  });
+
+  it("tells the agent when a newly published listing fits a prospect who asked for alerts", async () => {
+    const sami = await tokenFor("sami@darcrm.tn");
+    const lead = (
+      await api()
+        .post("/api/crm/leads")
+        .set("Authorization", sami)
+        .send({
+          fullName: "Client Alerte Bien",
+          phone: "97 000 222",
+          criteria: { transaction: "sale", propertyTypes: ["duplex"], cityIds: ["le-kram"], budgetMax: 520_000, minRooms: 3 },
+          matchAlerts: true,
+        })
+        .expect(201)
+    ).body as { id: string };
+    const listing = {
+      agentId: "agent_sami",
+      transaction: "sale",
+      propertyType: "duplex",
+      status: "available",
+      visibility: "draft",
+      title: "Duplex e2e au Kram",
+      description: "Un duplex de test suffisamment décrit pour passer la validation.",
+      price: 500_000,
+      cityId: "le-kram",
+      district: "Kram Ouest",
+      builtArea: 170,
+      rooms: 4,
+      photos: [{ id: "ph_1", fileName: "salon.jpg", url: "https://example.com/salon.jpg", alt: "Salon" }],
+      internal: { ownerName: "Propriétaire", ownerPhone: "98 000 001", commissionRate: 3 },
+    };
+    const created = await api().post("/api/crm/listings").set("Authorization", sami).send(listing).expect(201);
+    await api().post(`/api/crm/listings/${created.body.id}/publish`).set("Authorization", sami).expect(200);
+
+    const notifications = (await api().get("/api/crm/notifications?limit=200").set("Authorization", sami).expect(200)).body as Array<{ kind: string; href: string; body: string }>;
+    const alert = notifications.find((n) => n.kind === "listing_match" && n.href === `/crm/prospects/${lead.id}`);
+    expect(alert?.body).toContain(created.body.ref);
   });
 });

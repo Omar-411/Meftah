@@ -1,4 +1,5 @@
 import type { ManagedAccount, NewStaffAccount, StaffAccountRole, StaffAccountUpdate } from "../domain/account/managed-account";
+import type { AuditEntry, AuditPage, AuditQuery } from "../domain/audit/audit";
 import type { AlertDispatch, CrmNotification, PublicUser, SavedSearch } from "../domain/account/account";
 import type { AgencySettings } from "../domain/agency/agency";
 import type { Agent } from "../domain/agent/agent";
@@ -118,9 +119,14 @@ export interface LeadQuery {
   readonly agentId?: string;
 }
 
+/** Just enough of a lead to warn about a duplicate, whoever owns it: no phone, e-mail or notes. */
+export type LeadPhoneMatch = Pick<Lead, "id" | "fullName" | "stage" | "agentId" | "createdAt">;
+
 export interface LeadRepository {
   list(scope: StaffScope, query: LeadQuery): Promise<Lead[]>;
   findById(id: string): Promise<Lead | null>;
+  /** Leads of the whole agency whose phone has these 8 local digits (see phoneKey). */
+  findByPhone(phoneKey: string): Promise<LeadPhoneMatch[]>;
   /** Returns the persisted lead: a real backend assigns the id. */
   create(lead: Lead): Promise<Lead>;
   save(lead: Lead): Promise<void>;
@@ -132,8 +138,10 @@ export interface AppointmentRepository {
   list(scope: StaffScope, range: DateRange): Promise<Appointment[]>;
   listForLead(leadId: string): Promise<Appointment[]>;
   findById(id: string): Promise<Appointment | null>;
-  create(appointment: Appointment): Promise<void>;
+  /** Returns the persisted appointment: a real backend assigns the id. */
+  create(appointment: Appointment): Promise<Appointment>;
   save(appointment: Appointment): Promise<void>;
+  remove(id: string): Promise<void>;
 }
 
 export interface DealRepository {
@@ -202,6 +210,12 @@ export interface AlertGateway {
   sendWhatsapp(input: { to: string; text: string }): Promise<void>;
 }
 
+/** Activity log: every change made through the app, written by the server, read by admins. */
+export interface AuditLogRepository {
+  record(entry: AuditEntry): Promise<void>;
+  page(query: AuditQuery): Promise<AuditPage>;
+}
+
 export interface Deps {
   readonly auth: AuthGateway;
   readonly directory: AccountDirectory;
@@ -219,4 +233,5 @@ export interface Deps {
   readonly templates: TemplateRepository;
   readonly reminders: ReminderRepository;
   readonly alerts: AlertGateway;
+  readonly audit: AuditLogRepository;
 }

@@ -6,6 +6,7 @@ import { searchListings } from "../../../application/public/listings";
 import type { Deps } from "../../../application/ports";
 import { DEPS } from "../../tokens";
 import { inquiryBody } from "../schemas";
+import { Audit, findListingBySlug } from "../audit";
 import { unwrap, ZodPipe } from "../zod";
 import { parsePublicSearch } from "./search-query";
 
@@ -58,6 +59,7 @@ export class PublicController {
   }
 
   @Post("listings/:slug/inquiries")
+  @Audit("site.inquiry", { param: "slug", resolve: findListingBySlug, visitorNameField: "fullName" })
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async inquire(@Param("slug") slug: string, @Body(new ZodPipe(inquiryBody)) body: z.infer<typeof inquiryBody>) {
     return unwrap(await createInquiry(this.deps, slug, body, new Date()));

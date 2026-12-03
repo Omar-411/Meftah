@@ -9,6 +9,7 @@ import type { Deps } from "../../../application/ports";
 import type { Session } from "../../../domain/auth/session";
 import { DEPS } from "../../tokens";
 import { passwordBody, profileBody, savedSearchBody } from "../schemas";
+import { Audit } from "../audit";
 import { CurrentSession } from "../session";
 import { unwrap, ZodPipe } from "../zod";
 
@@ -27,11 +28,13 @@ export class MeController {
 
   /** Any signed-in role: staff update their agent record, visitors their account. */
   @Put("profile")
+  @Audit("profile.update", { noTarget: true })
   async updateProfile(@Body(new ZodPipe(profileBody)) body: z.infer<typeof profileBody>, @CurrentSession() session: Session | null) {
     return unwrap(await updateMyProfile(this.deps, session, body));
   }
 
   @Post("password")
+  @Audit("profile.password", { noTarget: true })
   @HttpCode(204)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async changePassword(@Body(new ZodPipe(passwordBody)) body: z.infer<typeof passwordBody>, @CurrentSession() session: Session | null) {

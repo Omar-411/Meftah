@@ -6,6 +6,7 @@ import { login, register } from "../../../application/auth/auth";
 import type { Deps } from "../../../application/ports";
 import type { Session } from "../../../domain/auth/session";
 import { DEPS } from "../../tokens";
+import { Audit } from "../audit";
 import { CurrentSession, type TokenPayload } from "../session";
 import { loginBody, registerBody } from "../schemas";
 import { unwrap, ZodPipe } from "../zod";
@@ -28,6 +29,7 @@ export class AuthController {
   }
 
   @Post("login")
+  @Audit("auth.login", { noTarget: true })
   @HttpCode(200)
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   async login(@Body(new ZodPipe(loginBody)) body: z.infer<typeof loginBody>) {

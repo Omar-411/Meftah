@@ -78,7 +78,17 @@ const criteria = z.object({
   budgetMax: z.number().optional(),
   minRooms: z.number().optional(),
   minArea: z.number().optional(),
+  amenityIds: z.array(z.string()).max(20).optional(),
 });
+
+const leadTimeline = z.enum(["now", "within_3_months", "later"]);
+const leadFinancing = z.enum(["cash", "loan_approved", "loan_pending", "must_sell"]);
+/** How serious the client is (call sheet). Optional so older clients keep working. */
+const qualification = {
+  timeline: leadTimeline.nullable().optional(),
+  financing: leadFinancing.nullable().optional(),
+  matchAlerts: z.boolean().optional(),
+};
 
 export const createLeadBody = z.object({
   fullName: z.string(),
@@ -88,6 +98,7 @@ export const createLeadBody = z.object({
   message: z.string().default(""),
   listingId: z.string().nullable().default(null),
   criteria: criteria.default({ transaction: "sale", propertyTypes: [], cityIds: [] }),
+  ...qualification,
 });
 
 export const saveLeadBody = z.object({
@@ -101,6 +112,7 @@ export const saveLeadBody = z.object({
   criteria,
   lastContactAt: z.string().nullable().default(null),
   agentId: z.string().min(1),
+  ...qualification,
 });
 
 export const activityBody = z.object({ kind: activityKind, summary: z.string() });

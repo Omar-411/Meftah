@@ -3,7 +3,7 @@ import type { CrmNotification } from "../../../domain/account/account";
 import { withAppointmentDefaults, type Appointment } from "../../../domain/appointment/appointment";
 import { canAccess, type StaffScope } from "../../../domain/auth/session";
 import type { Deal } from "../../../domain/deal/deal";
-import type { Activity, Lead } from "../../../domain/lead/lead";
+import { phoneKey, type Activity, type Lead } from "../../../domain/lead/lead";
 import type { TemplateKey, TemplateOverride } from "../../../domain/message/template";
 import type { Task } from "../../../domain/task/task";
 import type { Collection, Database } from "../database";
@@ -33,6 +33,9 @@ export class CollectionLeadRepository implements LeadRepository {
   }
   findById(id: string) {
     return this.leads.get(id);
+  }
+  async findByPhone(key: string) {
+    return (await this.leads.all()).filter((lead) => phoneKey(lead.phone) === key);
   }
   async create(lead: Lead) {
     await this.leads.put(lead);
@@ -66,9 +69,13 @@ export class CollectionAppointmentRepository implements AppointmentRepository {
   }
   async create(appointment: Appointment) {
     await this.appointments.put(appointment);
+    return appointment;
   }
   async save(appointment: Appointment) {
     await this.appointments.put(appointment);
+  }
+  async remove(id: string) {
+    await this.appointments.remove(id);
   }
 }
 

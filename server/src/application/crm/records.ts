@@ -6,7 +6,7 @@ import type { Appointment, AppointmentKind, AppointmentStatus } from "../../doma
 import { scopeOf, type Session } from "../../domain/auth/session";
 import type { Deal } from "../../domain/deal/deal";
 import type { Listing } from "../../domain/listing/listing";
-import type { Activity, ActivityKind, Lead, LeadStage, SearchCriteria } from "../../domain/lead/lead";
+import type { Activity, ActivityKind, Lead, LeadFinancing, LeadStage, LeadTimeline, SearchCriteria } from "../../domain/lead/lead";
 import { newId } from "../../domain/shared/id";
 import { fail, ok, type Result } from "../../domain/shared/result";
 import { NotFoundError } from "../errors";
@@ -46,6 +46,10 @@ export interface LeadPatch {
   readonly criteria: SearchCriteria;
   readonly lastContactAt: string | null;
   readonly agentId: string;
+  /** Left out by older clients: the stored values are kept. */
+  readonly timeline?: LeadTimeline | null;
+  readonly financing?: LeadFinancing | null;
+  readonly matchAlerts?: boolean;
 }
 
 export async function saveLeadRecord(
@@ -81,6 +85,9 @@ export async function saveLeadRecord(
     lostReason: patch.stage === "lost" ? (patch.lostReason?.trim() ?? null) : null,
     listingId: patch.listingId,
     criteria: patch.criteria,
+    timeline: patch.timeline !== undefined ? patch.timeline : (lead.timeline ?? null),
+    financing: patch.financing !== undefined ? patch.financing : (lead.financing ?? null),
+    matchAlerts: patch.matchAlerts ?? lead.matchAlerts ?? false,
     lastContactAt: patch.lastContactAt,
     updatedAt: now.toISOString(),
   };

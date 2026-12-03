@@ -3,6 +3,7 @@ import { InlinePhotoStorage, type PhotoStorage } from "./media/photo-storage";
 import { PhotoStoringListingRepository } from "./media/photo-storing-listing-repository";
 import type { Database } from "./persistence/database";
 import { CollectionAccountRepository } from "./persistence/repositories/account";
+import { CollectionAuditLogRepository } from "./persistence/repositories/audit";
 import { CollectionAccountDirectory, type CollectionAuthGateway } from "./persistence/repositories/auth";
 import {
   CollectionAgencyRepository,
@@ -31,5 +32,6 @@ export function buildDeps(db: Database, auth: CollectionAuthGateway, alerts: Ale
     templates: new CollectionTemplateRepository(db),
     reminders: new CollectionReminderRepository(db),
     alerts,
+    audit: new CollectionAuditLogRepository(db),
   };
 }

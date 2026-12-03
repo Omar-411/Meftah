@@ -5,6 +5,7 @@ import type { Deps } from "../../../application/ports";
 import type { Session } from "../../../domain/auth/session";
 import { DEPS } from "../../tokens";
 import { templateBody } from "../schemas";
+import { Audit } from "../audit";
 import { CurrentSession } from "../session";
 import { unwrap, ZodPipe } from "../zod";
 
@@ -19,11 +20,13 @@ export class CrmTemplatesController {
   }
 
   @Put(":key")
+  @Audit("template.save", { param: "key" })
   async save(@Param("key") key: string, @Body(new ZodPipe(templateBody)) body: z.infer<typeof templateBody>, @CurrentSession() session: Session | null) {
     return unwrap(await saveTemplate(this.deps, session, key, body.body));
   }
 
   @Delete(":key")
+  @Audit("template.reset", { param: "key" })
   @HttpCode(204)
   async reset(@Param("key") key: string, @CurrentSession() session: Session | null) {
     await resetTemplate(this.deps, session, key);

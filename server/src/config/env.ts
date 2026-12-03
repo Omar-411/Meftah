@@ -17,6 +17,10 @@ const schema = z.object({
   WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
   WHATSAPP_ACCESS_TOKEN: z.string().optional(),
   REMINDERS_ENABLED: bool.default("true"),
+  /** One line per API request in the terminal (method, path, status, duration, user). */
+  LOG_REQUESTS: bool.default("true"),
+  /** Also show Nest's start-up details (each module and route). */
+  LOG_VERBOSE: bool.default("false"),
   PUBLIC_SITE_URL: z.string().default("http://localhost:3000"),
   /** cloudinary://<api_key>:<api_secret>@<cloud_name> (Cloudinary dashboard → API Keys). Used by the Excel import for listing photos. */
   CLOUDINARY_URL: z
