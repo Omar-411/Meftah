@@ -9,8 +9,13 @@ export class ApiError extends Error {
   }
 }
 
-/** Long enough for a free-tier server waking up on most requests, short enough to answer before the platform gives up. */
-const REQUEST_TIMEOUT_MS = 25_000;
+/**
+ * A free-tier backend (Render) sleeps after ~15 min idle and takes 30–60 s to wake up. Wait long enough for that,
+ * but stay under the 60 s the page itself may run on Vercel (see maxDuration in app/layout.tsx).
+ */
+const REQUEST_TIMEOUT_MS = 50_000;
+/** A dropped connection (not a timeout) on a read is retried once after this pause. */
+const RETRY_DELAY_MS = 1_500;
 
 type Query = Readonly<Record<string, string | number | boolean | undefined | null>>;
 
@@ -44,9 +49,8 @@ export function createHttpClient({ baseUrl, getToken }: ClientOptions): HttpClie
     const token = anonymous || isPublicPath(path) ? null : await getToken();
     // Only the method and path are logged: never the query, the body or the token.
     const where = `${method} ${url.pathname}`;
-    let response: Response;
-    try {
-      response = await fetch(url, {
+    const send = () =>
+      fetch(url, {
         method,
         cache: "no-store",
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -57,6 +61,17 @@ export function createHttpClient({ baseUrl, getToken }: ClientOptions): HttpClie
         },
         body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
       });
+    let response: Response;
+    try {
+      try {
+        response = await send();
+      } catch (cause) {
+        // Reads are safe to repeat; a timeout already waited long enough, so only quick failures are retried.
+        const timedOut = cause instanceof Error && (cause.name === "TimeoutError" || cause.name === "AbortError");
+        if (method !== "GET" || timedOut) throw cause;
+        await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+        response = await send();
+      }
     } catch (cause) {
       // DNS error, refused connection, timeout (a sleeping free-tier server can take ~50 s to wake up)…
       console.error(`[API] ${where} injoignable (${url.origin}) :`, cause);

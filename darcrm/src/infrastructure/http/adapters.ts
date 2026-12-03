@@ -32,7 +32,7 @@ import type {
   UserRepository,
 } from "@/application/ports";
 import type { AlertDispatch, CrmNotification, PublicUser, SavedSearch } from "@/domain/account/account";
-import type { ManagedAccount, NewStaffAccount, StaffAccountRole } from "@/domain/account/managed-account";
+import type { ManagedAccount, NewStaffAccount, StaffAccountRole, StaffAccountUpdate } from "@/domain/account/managed-account";
 import type { AgencySettings } from "@/domain/agency/agency";
 import type { Agent } from "@/domain/agent/agent";
 import type { Appointment } from "@/domain/appointment/appointment";
@@ -117,6 +117,20 @@ export class HttpAccountDirectory implements AccountDirectory {
   }
   async setActive(id: string, active: boolean) {
     await this.http.patch(`${ENDPOINTS.crm.users}/${id}/active`, { active });
+  }
+  async update(id: string, input: StaffAccountUpdate): Promise<Result<ManagedAccount>> {
+    try {
+      return ok(await this.http.put<ManagedAccount>(`${ENDPOINTS.crm.users}/${id}`, input));
+    } catch (error) {
+      if (error instanceof ApiError && error.status < 500 && error.status !== 401 && error.status !== 403) return fail(error.message, error.fields);
+      throw error;
+    }
+  }
+  async setPassword(id: string, password: string) {
+    await this.http.put(`${ENDPOINTS.crm.users}/${id}/password`, { password });
+  }
+  async remove(id: string, transferTo: string | null) {
+    await this.http.delete(`${ENDPOINTS.crm.users}/${id}${transferTo ? `?transferTo=${encodeURIComponent(transferTo)}` : ""}`);
   }
 }
 

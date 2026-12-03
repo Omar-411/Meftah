@@ -4,12 +4,18 @@ const JPEG_QUALITY = 0.8;
 /** Agency logo stamped on every photo picked in the CRM (trimmed copies of /logo.png and /logo_white.png). */
 const WATERMARK_LIGHT = "/brand/watermark-white.png";
 const WATERMARK_DARK = "/brand/watermark-dark.png";
-/** Logo height as a share of the photo's shorter side, margin from the corner, and opacity. */
-const WATERMARK_HEIGHT = 0.2;
-const WATERMARK_MARGIN = 0.03;
-const WATERMARK_OPACITY = 0.85;
-/** Average corner luminance (0–255) above which the dark logo is used instead of the white one. */
-const BRIGHT_CORNER = 175;
+/**
+ * Watermark: a large translucent logo in the centre (with a soft blurred halo) plus a faint diagonal pattern of small
+ * logos over the whole photo, so cropping or retouching one spot does not remove it.
+ */
+const CENTER_HEIGHT = 0.42; // share of the photo's shorter side
+const CENTER_OPACITY = 0.42;
+const TILE_HEIGHT = 0.1;
+const TILE_OPACITY = 0.1;
+const TILE_GAP = 1.6; // space between tiles, in tile widths/heights
+const TILE_ANGLE = -Math.PI / 6;
+/** Average luminance (0–255) of the centre above which the dark logo is used instead of the white one. */
+const BRIGHT_AREA = 175;
 
 const logoCache = new Map<string, Promise<ImageBitmap>>();
 
@@ -35,28 +41,40 @@ function averageLuminance(context: CanvasRenderingContext2D, x: number, y: numbe
   return total / (data.length / 4);
 }
 
-/** Bottom-right logo: white with a soft shadow on dark/medium photos, the coloured one on bright corners. */
 async function stampLogo(context: CanvasRenderingContext2D, width: number, height: number): Promise<void> {
   const shorter = Math.min(width, height);
-  const margin = Math.round(shorter * WATERMARK_MARGIN);
-  const logoHeight = Math.round(shorter * WATERMARK_HEIGHT);
+  const [light, dark] = await Promise.all([loadLogo(WATERMARK_LIGHT), loadLogo(WATERMARK_DARK)]);
+  const ratio = light.width / light.height; // both logos share the same proportions
 
-  // Both logos share the same proportions, so the light one sizes the box.
-  const sizing = await loadLogo(WATERMARK_LIGHT);
-  const logoWidth = Math.round((sizing.width / sizing.height) * logoHeight);
-  const x = width - margin - logoWidth;
-  const y = height - margin - logoHeight;
+  // Centre logo: white with a dark halo on most photos, the coloured one on a bright centre (white wall, sky).
+  const centerHeight = Math.round(shorter * CENTER_HEIGHT);
+  const centerWidth = Math.round(centerHeight * ratio);
+  const x = Math.round((width - centerWidth) / 2);
+  const y = Math.round((height - centerHeight) / 2);
+  const bright = averageLuminance(context, x, y, centerWidth, centerHeight) > BRIGHT_AREA;
 
-  const bright = averageLuminance(context, x, y, logoWidth, logoHeight) > BRIGHT_CORNER;
-  const logo = bright ? await loadLogo(WATERMARK_DARK) : sizing;
+  // Faint repeated pattern first, so the centre logo sits on top of it.
+  const tileHeight = Math.max(24, Math.round(shorter * TILE_HEIGHT));
+  const tileWidth = Math.round(tileHeight * ratio);
+  const stepX = Math.round(tileWidth * (1 + TILE_GAP));
+  const stepY = Math.round(tileHeight * (1 + TILE_GAP));
+  const reach = Math.hypot(width, height); // covers the corners once rotated
+  context.save();
+  context.translate(width / 2, height / 2);
+  context.rotate(TILE_ANGLE);
+  context.globalAlpha = TILE_OPACITY;
+  const tile = bright ? dark : light;
+  for (let row = 0, ty = -reach / 2; ty < reach / 2; ty += stepY, row += 1) {
+    const offset = row % 2 === 0 ? 0 : stepX / 2; // staggered rows
+    for (let tx = -reach / 2 - offset; tx < reach / 2; tx += stepX) context.drawImage(tile, tx, ty, tileWidth, tileHeight);
+  }
+  context.restore();
 
   context.save();
-  context.globalAlpha = WATERMARK_OPACITY;
-  if (!bright) {
-    context.shadowColor = "rgba(0, 0, 0, 0.45)";
-    context.shadowBlur = Math.max(4, Math.round(logoHeight * 0.06));
-  }
-  context.drawImage(logo, x, y, logoWidth, logoHeight);
+  context.globalAlpha = CENTER_OPACITY;
+  context.shadowColor = bright ? "rgba(255, 255, 255, 0.6)" : "rgba(0, 0, 0, 0.55)";
+  context.shadowBlur = Math.max(8, Math.round(centerHeight * 0.08));
+  context.drawImage(bright ? dark : light, x, y, centerWidth, centerHeight);
   context.restore();
 }
 

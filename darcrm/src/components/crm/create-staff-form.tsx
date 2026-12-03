@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { createStaffAccountAction } from "@/app/actions/users";
 import { IDLE } from "@/lib/form-state";
 import { cn } from "@/lib/cn";
@@ -27,9 +27,13 @@ const ROLE_CHOICES = [
   },
 ] as const;
 
-export function CreateStaffForm() {
+/** `onCreated` lets a dialog close itself once the account exists (the toast confirms it). */
+export function CreateStaffForm({ onCreated }: { onCreated?: () => void } = {}) {
   const [state, action] = useActionState(createStaffAccountAction, IDLE);
   const { values, errors, bind, set } = useFormFields(state, INITIAL, { resetOnSuccess: true });
+  useEffect(() => {
+    if (state.status === "success") onCreated?.();
+  }, [state, onCreated]);
 
   return (
     <form action={action} noValidate className="grid gap-space-md sm:grid-cols-2">

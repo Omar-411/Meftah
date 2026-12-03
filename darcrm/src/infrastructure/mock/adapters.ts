@@ -23,7 +23,7 @@ import type {
   UserRepository,
 } from "@/application/ports";
 import type { PublicUser } from "@/domain/account/account";
-import type { ManagedAccount, NewStaffAccount, StaffAccountRole } from "@/domain/account/managed-account";
+import type { ManagedAccount, NewStaffAccount, StaffAccountRole, StaffAccountUpdate } from "@/domain/account/managed-account";
 import type { Agent } from "@/domain/agent/agent";
 import type { TemplateKey, TemplateOverride } from "@/domain/message/template";
 import type { Task } from "@/domain/task/task";
@@ -87,6 +87,7 @@ export class MockAccountDirectory implements AccountDirectory {
   async list(): Promise<ManagedAccount[]> {
     const { credentials, users, agents } = this.store();
     const phoneOf = new Map<string, string>([...users, ...agents].map((profile) => [profile.id, profile.phone]));
+    const jobTitleOf = new Map<string, string>(agents.map((agent) => [agent.id, agent.jobTitle]));
     return credentials.map((credential) => ({
       id: credential.session.userId,
       fullName: credential.session.displayName,
@@ -94,6 +95,7 @@ export class MockAccountDirectory implements AccountDirectory {
       phone: phoneOf.get(credential.session.userId) ?? "",
       role: credential.session.role,
       active: credential.active !== false,
+      jobTitle: jobTitleOf.get(credential.session.userId) ?? "",
     }));
   }
 
@@ -110,7 +112,7 @@ export class MockAccountDirectory implements AccountDirectory {
       jobTitle: input.jobTitle, avatarUrl: "", phone: input.phone, whatsapp: input.phone, email: input.email, defaultCommissionRate: 3,
     });
     store.credentials.push({ email: input.email, password: input.password, session: { userId: id, role: input.role, displayName: input.fullName } });
-    return ok({ id, fullName: input.fullName, email: input.email, phone: input.phone, role: input.role, active: true });
+    return ok({ id, fullName: input.fullName, email: input.email, phone: input.phone, role: input.role, active: true, jobTitle: input.jobTitle });
   }
 
   async setRole(id: string, role: StaffAccountRole) {
@@ -122,6 +124,50 @@ export class MockAccountDirectory implements AccountDirectory {
   async setActive(id: string, active: boolean) {
     const store = this.store();
     store.credentials = store.credentials.map((item) => (item.session.userId === id ? { ...item, active } : item));
+  }
+
+  async update(id: string, input: StaffAccountUpdate): Promise<Result<ManagedAccount>> {
+    const store = this.store();
+    const credential = store.credentials.find((item) => item.session.userId === id);
+    if (!credential) return fail("Compte introuvable.");
+    if (store.credentials.some((item) => item.session.userId !== id && item.email === input.email)) return fail("Un compte existe déjà avec cet e-mail.", { email: "E-mail déjà utilisé." });
+    store.credentials = store.credentials.map((item) =>
+      item.session.userId === id ? { ...item, email: input.email, session: { ...item.session, role: input.role, displayName: input.fullName } } : item,
+    );
+    store.agents = store.agents.map((agent) =>
+      agent.id === id
+        ? {
+            ...agent,
+            fullName: input.fullName,
+            firstName: input.fullName.split(" ")[0] ?? input.fullName,
+            email: input.email,
+            phone: input.phone,
+            whatsapp: agent.whatsapp === agent.phone ? input.phone : agent.whatsapp,
+            jobTitle: input.jobTitle,
+            role: input.role,
+          }
+        : agent,
+    );
+    return ok({ id, fullName: input.fullName, email: input.email, phone: input.phone, role: input.role, active: credential.active !== false, jobTitle: input.jobTitle });
+  }
+
+  async setPassword(id: string, password: string) {
+    const store = this.store();
+    store.credentials = store.credentials.map((item) => (item.session.userId === id ? { ...item, password } : item));
+  }
+
+  async remove(id: string, transferTo: string | null) {
+    const store = this.store();
+    if (transferTo) {
+      const move = <T extends { agentId: string }>(item: T): T => (item.agentId === id ? { ...item, agentId: transferTo } : item);
+      store.listings = store.listings.map(move);
+      store.leads = store.leads.map(move);
+      store.appointments = store.appointments.map(move);
+      store.tasks = store.tasks.map(move);
+    }
+    store.notifications = store.notifications.filter((notification) => notification.userId !== id);
+    store.agents = store.agents.filter((agent) => agent.id !== id);
+    store.credentials = store.credentials.filter((item) => item.session.userId !== id);
   }
 }
 

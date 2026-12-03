@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { changeAccountRole, createStaffAccount, setAccountActive } from "@/application/crm/users";
+import { changeAccountRole, createStaffAccount, deleteStaffAccount, setAccountActive, updateStaffAccount } from "@/application/crm/users";
 import type { StaffAccountRole } from "@/domain/account/managed-account";
 import { getDeps } from "@/infrastructure/container";
 import { readSession } from "@/infrastructure/session";
@@ -39,3 +39,27 @@ export async function setActiveAction(accountId: string, active: boolean): Promi
   if (result.ok) refresh();
   return stateFromResult(result, active ? "Compte réactivé." : "Compte désactivé : la personne ne peut plus se connecter.");
 }
+
+export async function updateStaffAccountAction(accountId: string, _previous: FormState, data: FormData): Promise<FormState> {
+  const result = await run(async () =>
+    updateStaffAccount(getDeps(), await readSession(), accountId, {
+      fullName: text(data, "fullName"),
+      email: text(data, "email"),
+      phone: text(data, "phone"),
+      jobTitle: text(data, "jobTitle"),
+      role: asStaffRole(text(data, "role")),
+      password: text(data, "password"),
+    }),
+  );
+  if (result.ok) refreshTeam();
+  return stateFromResult(result, text(data, "password") ? "Compte mis à jour, nouveau mot de passe enregistré." : "Compte mis à jour.");
+}
+
+export async function deleteStaffAccountAction(accountId: string, transferTo: string | null): Promise<FormState> {
+  const result = await run(async () => deleteStaffAccount(getDeps(), await readSession(), accountId, transferTo));
+  if (result.ok) refreshTeam();
+  return stateFromResult(result, transferTo ? "Membre supprimé. Ses biens et prospects ont été transférés." : "Membre supprimé.");
+}
+
+/** Names and phones appear on listings and lead pages too. */
+const refreshTeam = () => revalidatePath("/", "layout");
