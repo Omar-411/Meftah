@@ -55,7 +55,7 @@ export const listingBody = z.object({
   bathrooms: money.default(0),
   floorDescription: z.string().default(""),
   amenityIds: z.array(z.string()).default([]),
-  photos: z.array(z.object({ id: z.string(), fileName: z.string(), url: z.string(), alt: z.string().default("") })).max(20).default([]),
+  photos: z.array(z.object({ id: z.string(), fileName: z.string(), url: z.string(), alt: z.string().default(""), watermarked: z.boolean().optional() })).max(20).default([]),
   internal: z.object({
     ownerName: z.string().default(""),
     ownerPhone: z.string().default(""),
