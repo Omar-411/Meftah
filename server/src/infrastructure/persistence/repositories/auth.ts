@@ -1,5 +1,5 @@
 import type { AccountDirectory, AuthGateway } from "../../../application/ports";
-import type { ManagedAccount, NewStaffAccount, StaffAccountRole } from "../../../domain/account/managed-account";
+import type { ManagedAccount, NewStaffAccount, StaffAccountRole, StaffAccountUpdate } from "../../../domain/account/managed-account";
 import type { Agent } from "../../../domain/agent/agent";
 import type { PublicUser } from "../../../domain/account/account";
 import type { Role, Session } from "../../../domain/auth/session";
@@ -90,7 +90,7 @@ export class CollectionAccountDirectory implements AccountDirectory {
   private readonly users: Collection<PublicUser>;
   private readonly agents: Collection<Agent>;
   private readonly agencies: Collection<{ readonly id: string }>;
-  constructor(db: Database) {
+  constructor(private readonly db: Database) {
     this.credentials = db.collection<Credential>("credentials");
     this.users = db.collection<PublicUser>("users");
     this.agents = db.collection<Agent>("agents");
@@ -100,6 +100,7 @@ export class CollectionAccountDirectory implements AccountDirectory {
   async list(): Promise<ManagedAccount[]> {
     const [credentials, users, agents] = await Promise.all([this.credentials.all(), this.users.all(), this.agents.all()]);
     const phoneOf = new Map<string, string>([...users, ...agents].map((profile) => [profile.id, profile.phone]));
+    const jobTitleOf = new Map<string, string>(agents.map((agent) => [agent.id, agent.jobTitle]));
     return credentials.map((credential) => ({
       id: credential.id,
       fullName: credential.displayName,
@@ -107,6 +108,7 @@ export class CollectionAccountDirectory implements AccountDirectory {
       phone: phoneOf.get(credential.id) ?? "",
       role: credential.role,
       active: credential.active !== false,
+      jobTitle: jobTitleOf.get(credential.id) ?? "",
     }));
   }
 
@@ -126,7 +128,7 @@ export class CollectionAccountDirectory implements AccountDirectory {
     };
     await this.agents.put(agent);
     await this.credentials.put({ id, email: input.email, passwordHash: await hashPassword(input.password), role: input.role, displayName: input.fullName });
-    return ok({ id, fullName: input.fullName, email: input.email, phone: input.phone, role: input.role, active: true });
+    return ok({ id, fullName: input.fullName, email: input.email, phone: input.phone, role: input.role, active: true, jobTitle: input.jobTitle });
   }
 
   async setRole(id: string, role: StaffAccountRole): Promise<void> {
@@ -138,6 +140,41 @@ export class CollectionAccountDirectory implements AccountDirectory {
   async setActive(id: string, active: boolean): Promise<void> {
     const credential = await this.credentials.get(id);
     if (credential) await this.credentials.put({ ...credential, active });
+  }
+
+  async update(id: string, input: StaffAccountUpdate): Promise<Result<ManagedAccount>> {
+    const credential = await this.credentials.get(id);
+    if (!credential) return fail("Compte introuvable.");
+    const taken = (await this.credentials.all()).some((other) => other.id !== id && other.email === input.email);
+    if (taken) return fail("Un compte existe déjà avec cet e-mail.", { email: "E-mail déjà utilisé." });
+
+    await this.credentials.put({ ...credential, email: input.email, role: input.role, displayName: input.fullName });
+    const agent = await this.agents.get(id);
+    if (agent) {
+      // The WhatsApp number follows the phone only when it was the same number (the agent may have set another one).
+      const whatsapp = agent.whatsapp === agent.phone ? input.phone : agent.whatsapp;
+      await this.agents.put({ ...agent, fullName: input.fullName, firstName: input.fullName.split(" ")[0] ?? input.fullName, email: input.email, phone: input.phone, whatsapp, jobTitle: input.jobTitle, role: input.role });
+    }
+    return ok({ id, fullName: input.fullName, email: input.email, phone: input.phone, role: input.role, active: credential.active !== false, jobTitle: input.jobTitle });
+  }
+
+  async setPassword(id: string, password: string): Promise<void> {
+    const credential = await this.credentials.get(id);
+    if (credential) await this.credentials.put({ ...credential, passwordHash: await hashPassword(password) });
+  }
+
+  async remove(id: string, transferTo: string | null): Promise<void> {
+    if (transferTo) {
+      for (const name of ["listings", "leads", "appointments", "tasks"] as const) {
+        const collection = this.db.collection<{ readonly id: string; readonly agentId: string }>(name);
+        const owned = (await collection.all()).filter((document) => document.agentId === id);
+        for (const document of owned) await collection.put({ ...document, agentId: transferTo });
+      }
+    }
+    const notifications = this.db.collection<{ readonly id: string; readonly userId: string }>("notifications");
+    for (const notification of (await notifications.all()).filter((item) => item.userId === id)) await notifications.remove(notification.id);
+    await this.agents.remove(id);
+    await this.credentials.remove(id);
   }
 }
 

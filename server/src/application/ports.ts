@@ -1,4 +1,4 @@
-import type { ManagedAccount, NewStaffAccount, StaffAccountRole } from "../domain/account/managed-account";
+import type { ManagedAccount, NewStaffAccount, StaffAccountRole, StaffAccountUpdate } from "../domain/account/managed-account";
 import type { AlertDispatch, CrmNotification, PublicUser, SavedSearch } from "../domain/account/account";
 import type { AgencySettings } from "../domain/agency/agency";
 import type { Agent } from "../domain/agent/agent";
@@ -42,6 +42,15 @@ export interface AccountDirectory {
   createStaff(input: NewStaffAccount): Promise<Result<ManagedAccount>>;
   setRole(id: string, role: StaffAccountRole): Promise<void>;
   setActive(id: string, active: boolean): Promise<void>;
+  /** Fails with an `email` field error when the address belongs to another account. Keeps the agent profile in sync. */
+  update(id: string, input: StaffAccountUpdate): Promise<Result<ManagedAccount>>;
+  /** Admin reset: no current password needed. */
+  setPassword(id: string, password: string): Promise<void>;
+  /**
+   * Deletes the account (login and agent profile). Its listings, leads, appointments and tasks are moved to
+   * `transferTo` first, so nothing is left without an owner.
+   */
+  remove(id: string, transferTo: string | null): Promise<void>;
 }
 
 export interface AgencyRepository {

@@ -1,10 +1,10 @@
-import { Body, Controller, Get, Inject, Param, Patch, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Query } from "@nestjs/common";
 import type { z } from "zod";
 import type { Deps } from "../../../application/ports";
-import { changeAccountRole, createStaffAccount, listAccounts, setAccountActive } from "../../../application/crm/users";
+import { changeAccountRole, createStaffAccount, deleteStaffAccount, listAccounts, resetStaffPassword, setAccountActive, updateStaffAccount } from "../../../application/crm/users";
 import type { Session } from "../../../domain/auth/session";
 import { DEPS } from "../../tokens";
-import { accountActiveBody, accountRoleBody, staffAccountBody } from "../schemas";
+import { accountActiveBody, accountPasswordBody, accountRoleBody, accountUpdateBody, staffAccountBody } from "../schemas";
 import { CurrentSession } from "../session";
 import { unwrap, ZodPipe } from "../zod";
 
@@ -31,6 +31,24 @@ export class CrmUsersController {
   @Patch(":id/active")
   async active(@Param("id") id: string, @Body(new ZodPipe(accountActiveBody)) body: z.infer<typeof accountActiveBody>, @CurrentSession() session: Session | null) {
     unwrap(await setAccountActive(this.deps, session, id, body.active));
+    return { ok: true };
+  }
+
+  @Put(":id")
+  async update(@Param("id") id: string, @Body(new ZodPipe(accountUpdateBody)) body: z.infer<typeof accountUpdateBody>, @CurrentSession() session: Session | null) {
+    return unwrap(await updateStaffAccount(this.deps, session, id, body));
+  }
+
+  @Put(":id/password")
+  async password(@Param("id") id: string, @Body(new ZodPipe(accountPasswordBody)) body: z.infer<typeof accountPasswordBody>, @CurrentSession() session: Session | null) {
+    unwrap(await resetStaffPassword(this.deps, session, id, body.password));
+    return { ok: true };
+  }
+
+  /** ?transferTo=<member id>: who receives the deleted member's biens, prospects, rendez-vous and tasks. */
+  @Delete(":id")
+  async remove(@Param("id") id: string, @Query("transferTo") transferTo: string | undefined, @CurrentSession() session: Session | null) {
+    unwrap(await deleteStaffAccount(this.deps, session, id, transferTo?.trim() || null));
     return { ok: true };
   }
 }

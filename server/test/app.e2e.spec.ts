@@ -493,6 +493,61 @@ describe("users management", () => {
     const login = await api().post("/api/auth/login").send({ email: "user@darcrm.tn", password: "demo1234" }).expect(200);
     await api().patch(`/api/crm/users/${login.body.user.id as string}/role`).set("Authorization", await admin()).send({ role: "agent" }).expect(422);
   });
+
+  it("edits a member's identity and password, keeps the agent profile in sync and refuses a taken e-mail", async () => {
+    const auth = await admin();
+    const member = { ...staff, fullName: "Hela Edit", email: "hela.edit@example.tn" };
+    const id = (await api().post("/api/crm/users").set("Authorization", auth).send(member).expect(201)).body.id as string;
+
+    const edited = await api()
+      .put(`/api/crm/users/${id}`)
+      .set("Authorization", auth)
+      .send({ fullName: "Hela Ben Salah", email: "Hela.BS@Example.tn", phone: "22 333 444", jobTitle: "Conseillère", role: "agent", password: "nouveau-mdp" })
+      .expect(200);
+    expect(edited.body).toMatchObject({ fullName: "Hela Ben Salah", email: "hela.bs@example.tn", phone: "22 333 444", jobTitle: "Conseillère" });
+    await api().post("/api/auth/login").send({ email: "hela.bs@example.tn", password: "motdepasse1" }).expect(401);
+    const login = await api().post("/api/auth/login").send({ email: "hela.bs@example.tn", password: "nouveau-mdp" }).expect(200);
+    expect(login.body.user.displayName ?? login.body.user.fullName).toBe("Hela Ben Salah");
+    const agent = await api().get(`/api/agents/${id}`).expect(200);
+    expect(agent.body).toMatchObject({ fullName: "Hela Ben Salah", jobTitle: "Conseillère" });
+
+    const taken = await api().put(`/api/crm/users/${id}`).set("Authorization", auth).send({ fullName: "Hela", email: "sami@darcrm.tn", phone: "22 333 444", role: "agent" }).expect(422);
+    expect(taken.body.fields.email).toBeDefined();
+    const short = await api().put(`/api/crm/users/${id}/password`).set("Authorization", auth).send({ password: "123" }).expect(422);
+    expect(short.body.fields.password).toBeDefined();
+    await api().put(`/api/crm/users/${id}`).set("Authorization", await tokenFor("sami@darcrm.tn")).send({ fullName: "X", email: "x@x.tn", phone: "22 333 444", role: "agent" }).expect(403);
+  });
+
+  it("deletes a member after moving their prospects to a colleague, and protects oneself and sales history", async () => {
+    const auth = await admin();
+    const member = { ...staff, fullName: "Omar Depart", email: "omar.depart@example.tn" };
+    const id = (await api().post("/api/crm/users").set("Authorization", auth).send(member).expect(201)).body.id as string;
+    const login = await api().post("/api/auth/login").send({ email: member.email, password: member.password }).expect(200);
+    const omar = `Bearer ${login.body.token as string}`;
+    const lead = (await api().post("/api/crm/leads").set("Authorization", omar).send({ fullName: "Client Transféré", phone: "98 444 555" }).expect(201)).body as { id: string };
+
+    const missing = await api().delete(`/api/crm/users/${id}`).set("Authorization", auth).expect(422);
+    expect(missing.body.fields.transferTo).toBeDefined();
+
+    const sami = (await api().post("/api/auth/login").send({ email: "sami@darcrm.tn", password: "demo1234" }).expect(200)).body.user.id as string;
+    await api().delete(`/api/crm/users/${id}?transferTo=${sami}`).set("Authorization", auth).expect(200);
+
+    const moved = (await api().get("/api/crm/leads").set("Authorization", auth).expect(200)).body.find((item: { id: string }) => item.id === lead.id);
+    expect(moved.agentId).toBe(sami);
+    await api().get("/api/crm/leads").set("Authorization", omar).expect(401);
+    await api().post("/api/auth/login").send({ email: member.email, password: member.password }).expect(401);
+    const team = await api().get("/api/crm/users").set("Authorization", auth).expect(200);
+    expect(team.body.some((account: { id: string }) => account.id === id)).toBe(false);
+
+    const me = await api().get("/api/auth/me").set("Authorization", auth).expect(200);
+    await api().delete(`/api/crm/users/${me.body.id as string}`).set("Authorization", auth).expect(422);
+    const deals = (await api().get("/api/crm/deals").set("Authorization", auth).expect(200)).body as { agentId: string }[];
+    const seller = deals[0]?.agentId;
+    if (seller && seller !== me.body.id) {
+      const kept = await api().delete(`/api/crm/users/${seller}?transferTo=${me.body.id as string}`).set("Authorization", auth).expect(422);
+      expect(kept.body.message).toMatch(/désactivez/);
+    }
+  });
 });
 
 describe("tasks", () => {

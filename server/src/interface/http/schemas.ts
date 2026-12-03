@@ -167,6 +167,15 @@ export const staffAccountBody = z.object({
 });
 export const accountRoleBody = z.object({ role: z.enum(["agent", "admin"]) });
 export const accountActiveBody = z.object({ active: z.boolean() });
+export const accountUpdateBody = z.object({
+  fullName: z.string(),
+  email: z.string(),
+  phone: z.string(),
+  jobTitle: z.string().default(""),
+  role: z.enum(["agent", "admin"]),
+  password: z.string().optional(),
+});
+export const accountPasswordBody = z.object({ password: z.string() });
 
 export const taskBody = z.object({ leadId: z.string().min(1).nullable().default(null), title: z.string(), dueDate: z.string() });
 export const taskDoneBody = z.object({ done: z.boolean() });
