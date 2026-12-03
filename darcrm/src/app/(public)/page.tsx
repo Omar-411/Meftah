@@ -19,8 +19,13 @@ export default async function HomePage() {
 
   return (
     <>
-      <section className="bg-gradient-to-br from-primary to-[#14305a]">
-        <div className="mx-auto max-w-[1200px] px-space-md py-space-xl lg:px-gutter-desktop lg:py-[56px]">
+      <section className="relative isolate overflow-hidden bg-gradient-to-br from-primary via-[#0f2849] to-[#163b70]">
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute -left-40 -top-48 h-[520px] w-[520px] rounded-full bg-[#2457a6]/35 blur-[120px]" />
+          <div className="absolute -bottom-56 right-[-8%] h-[560px] w-[560px] rounded-full bg-[#7ea5e0]/20 blur-[140px]" />
+          <div className="absolute inset-0 opacity-[0.08] [background-image:radial-gradient(rgba(255,255,255,0.9)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
+        </div>
+        <div className="mx-auto max-w-[1200px] px-space-md py-space-xl lg:px-gutter-desktop lg:py-[72px]">
           <HomeSearch counts={home.cities} whatsappHref={whatsappHref} />
         </div>
       </section>

@@ -4,7 +4,7 @@ import type { Appointment } from "@/domain/appointment/appointment";
 import type { Deal } from "@/domain/deal/deal";
 import type { ListingStatus, PropertyType, TransactionType, Visibility } from "@/domain/listing/catalog";
 import type { Listing, ListingPhoto } from "@/domain/listing/listing";
-import type { Activity, ActivityKind, Lead, LeadSource, LeadStage, SearchCriteria } from "@/domain/lead/lead";
+import type { Activity, ActivityKind, Lead, LeadFinancing, LeadSource, LeadStage, LeadTimeline, SearchCriteria } from "@/domain/lead/lead";
 import { slugify, toDateKey } from "@/domain/shared/format";
 import type { Task } from "@/domain/task/task";
 import {
@@ -150,6 +150,8 @@ interface LeadSeed {
   ageDays: number;
   lastContactDays?: number;
   lostReason?: string;
+  timeline?: LeadTimeline;
+  financing?: LeadFinancing;
 }
 
 function buildLead(seed: LeadSeed, now: Date): Lead {
@@ -169,6 +171,9 @@ function buildLead(seed: LeadSeed, now: Date): Lead {
     createdAt: days(now, -seed.ageDays),
     updatedAt: days(now, -(seed.lastContactDays ?? seed.ageDays)),
     lastContactAt: seed.lastContactDays === undefined ? null : days(now, -seed.lastContactDays),
+    timeline: seed.timeline ?? null,
+    financing: seed.financing ?? null,
+    matchAlerts: seed.timeline !== undefined,
   };
 }
 
@@ -214,12 +219,12 @@ export function createSeed(now: Date): MockStore {
   const listings = listingSeeds.map((seed) => buildListing(seed, now));
 
   const leadSeeds: LeadSeed[] = [
-    { n: 1, agentId: SAMI_ID, fullName: "Mohamed Ben Ali", phone: "98 420 115", source: "website", stage: "visit_scheduled", listingId: "lst_1", message: "Je souhaite visiter ce bien cette semaine.", criteria: criteria({ transaction: "sale", propertyTypes: ["apartment"], cityIds: ["la-marsa", "carthage"], budgetMax: 600_000, minRooms: 3 }), ageDays: 6, lastContactDays: 1 },
-    { n: 2, agentId: SAMI_ID, fullName: "Inès Chahed", phone: "22 314 890", source: "phone", stage: "negotiating", listingId: "lst_2", message: "", criteria: criteria({ transaction: "sale", propertyTypes: ["penthouse", "apartment"], cityIds: ["gammarth", "la-marsa"], budgetMin: 700_000, budgetMax: 850_000 }), ageDays: 18, lastContactDays: 1 },
+    { n: 1, agentId: SAMI_ID, fullName: "Mohamed Ben Ali", phone: "98 420 115", source: "website", stage: "visit_scheduled", listingId: "lst_1", message: "Je souhaite visiter ce bien cette semaine.", criteria: criteria({ transaction: "sale", propertyTypes: ["apartment"], cityIds: ["la-marsa", "carthage"], budgetMax: 600_000, minRooms: 3 }), ageDays: 6, lastContactDays: 1, timeline: "within_3_months", financing: "loan_approved" },
+    { n: 2, agentId: SAMI_ID, fullName: "Inès Chahed", phone: "22 314 890", source: "phone", stage: "negotiating", listingId: "lst_2", message: "", criteria: criteria({ transaction: "sale", propertyTypes: ["penthouse", "apartment"], cityIds: ["gammarth", "la-marsa"], budgetMin: 700_000, budgetMax: 850_000 }), ageDays: 18, lastContactDays: 1, timeline: "now", financing: "cash" },
     { n: 3, agentId: SAMI_ID, fullName: "Karim Zghal", phone: "50 111 222", source: "portal", stage: "new", message: "Cherche une villa avec jardin, urgent.", criteria: criteria({ transaction: "sale", propertyTypes: ["villa"], cityIds: ["la-soukra", "la-marsa"], budgetMax: 800_000, minRooms: 4 }), ageDays: 0 },
     { n: 4, agentId: SAMI_ID, fullName: "Salma Ben Amor", phone: "50 123 456", source: "whatsapp", stage: "new", message: "Investissement locatif.", criteria: criteria({ transaction: "sale", propertyTypes: ["apartment"], cityIds: ["berges-du-lac"], budgetMax: 450_000, minRooms: 2 }), ageDays: 0 },
-    { n: 5, agentId: SAMI_ID, fullName: "Tarak Mansouri", phone: "55 333 444", source: "referral", stage: "contacted", message: "", criteria: criteria({ transaction: "sale", propertyTypes: ["land"], cityIds: ["la-marsa"], budgetMax: 650_000, minArea: 500 }), ageDays: 9, lastContactDays: 5 },
-    { n: 6, agentId: SAMI_ID, fullName: "Youssef Belhadj", phone: "29 640 100", source: "website", stage: "contacted", listingId: "lst_3", message: "Budget 450k, attente accord bancaire.", criteria: criteria({ transaction: "sale", propertyTypes: ["apartment"], cityIds: ["berges-du-lac", "ennasr"], budgetMax: 450_000, minRooms: 2 }), ageDays: 14, lastContactDays: 6 },
+    { n: 5, agentId: SAMI_ID, fullName: "Tarak Mansouri", phone: "55 333 444", source: "referral", stage: "contacted", message: "", criteria: criteria({ transaction: "sale", propertyTypes: ["land"], cityIds: ["la-marsa"], budgetMax: 650_000, minArea: 500 }), ageDays: 9, lastContactDays: 5, timeline: "later", financing: "must_sell" },
+    { n: 6, agentId: SAMI_ID, fullName: "Youssef Belhadj", phone: "29 640 100", source: "website", stage: "contacted", listingId: "lst_3", message: "Budget 450k, attente accord bancaire.", criteria: criteria({ transaction: "sale", propertyTypes: ["apartment"], cityIds: ["berges-du-lac", "ennasr"], budgetMax: 450_000, minRooms: 2 }), ageDays: 14, lastContactDays: 6, timeline: "within_3_months", financing: "loan_pending" },
     { n: 7, agentId: LEILA_ID, fullName: "Leila Gharbi", phone: "93 551 020", source: "website", stage: "negotiating", listingId: "lst_4", message: "Intéressée par la villa de Carthage.", criteria: criteria({ transaction: "sale", propertyTypes: ["villa"], cityIds: ["carthage", "gammarth"], budgetMin: 900_000, budgetMax: 1_300_000, minRooms: 5 }), ageDays: 11, lastContactDays: 2 },
     { n: 8, agentId: LEILA_ID, fullName: "Hatem Dridi", phone: "97 220 330", source: "website", stage: "new", listingId: "lst_7", message: "Disponible dès le 1er du mois ?", criteria: criteria({ transaction: "rent", propertyTypes: ["apartment"], cityIds: ["ennasr"], budgetMax: 1_300, minRooms: 2 }), ageDays: 2 },
     { n: 9, agentId: LEILA_ID, fullName: "Amel Triki", phone: "54 410 770", source: "phone", stage: "visit_scheduled", listingId: "lst_5", message: "", criteria: criteria({ transaction: "rent", propertyTypes: ["duplex", "apartment"], cityIds: ["sidi-bou-said", "carthage"], budgetMax: 2_800, minRooms: 3 }), ageDays: 7, lastContactDays: 1 },

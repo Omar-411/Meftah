@@ -10,6 +10,7 @@
 import type {
   AccountDirectory,
   AccountRepository,
+  AuditLogRepository,
   AgencyRepository,
   AgentRepository,
   AlertGateway,
@@ -22,6 +23,7 @@ import type {
   DealRepository,
   InquiryGateway,
   LeadQuery,
+  LeadPhoneMatch,
   LeadRepository,
   ListingRepository,
   NotificationRepository,
@@ -31,6 +33,7 @@ import type {
   TemplateRepository,
   UserRepository,
 } from "@/application/ports";
+import type { AuditEntry, AuditPage, AuditQuery } from "@/domain/audit/audit";
 import type { AlertDispatch, CrmNotification, PublicUser, SavedSearch } from "@/domain/account/account";
 import type { ManagedAccount, NewStaffAccount, StaffAccountRole, StaffAccountUpdate } from "@/domain/account/managed-account";
 import type { AgencySettings } from "@/domain/agency/agency";
@@ -268,6 +271,10 @@ export class HttpLeadRepository implements LeadRepository {
       throw error;
     }
   }
+  /** GET /crm/leads/duplicates?phone=: the backend checks the whole agency and only returns names and stages. */
+  findByPhone(key: string) {
+    return this.http.get<LeadPhoneMatch[]>(`${ENDPOINTS.crm.leads}/duplicates`, { phone: key });
+  }
   create(lead: Lead) {
     return this.http.post<Lead>(ENDPOINTS.crm.leads, lead);
   }
@@ -299,11 +306,14 @@ export class HttpAppointmentRepository implements AppointmentRepository {
       throw error;
     }
   }
-  async create(appointment: Appointment) {
-    await this.http.post(ENDPOINTS.crm.appointments, appointment);
+  create(appointment: Appointment) {
+    return this.http.post<Appointment>(ENDPOINTS.crm.appointments, appointment);
   }
   async save(appointment: Appointment) {
     await this.http.patch(`${ENDPOINTS.crm.appointments}/${appointment.id}`, appointment);
+  }
+  async remove(id: string) {
+    await this.http.delete(`${ENDPOINTS.crm.appointments}/${id}`);
   }
 }
 
@@ -420,5 +430,20 @@ export class HttpInquiryGateway implements InquiryGateway {
       if (error instanceof ApiError && error.status < 500) return fail(error.message, error.fields);
       throw error;
     }
+  }
+}
+
+export class HttpAuditLogRepository implements AuditLogRepository {
+  constructor(private readonly http: HttpClient) {}
+  async record(_entry: AuditEntry) {
+    // Backend-owned: the server logs every action it carries out.
+  }
+  page(query: AuditQuery) {
+    return this.http.get<AuditPage>(ENDPOINTS.crm.audit, {
+      page: String(query.page),
+      pageSize: String(query.pageSize),
+      ...(query.category ? { category: query.category } : {}),
+      ...(query.actorId ? { actorId: query.actorId } : {}),
+    });
   }
 }

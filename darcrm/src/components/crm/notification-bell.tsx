@@ -35,7 +35,7 @@ export function NotificationBell({ notifications, unread, now }: Props) {
           </p>
           {unread > 0 && (
             <form action={markNotificationsReadAction}>
-              <button type="submit" className="font-label-md text-label-md text-primary hover:underline">Tout marquer comme lu</button>
+              <button type="submit" className="font-label-md text-label-md text-action hover:underline">Tout marquer comme lu</button>
             </form>
           )}
         </div>

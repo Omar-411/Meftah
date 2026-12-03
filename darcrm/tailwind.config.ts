@@ -16,10 +16,11 @@ const typography: Record<string, FontSizeEntry> = {
   "currency-display": ["18px", { lineHeight: "24px", letterSpacing: "-0.01em", fontWeight: "700" }],
 };
 
-const interStack = ["Inter", "system-ui", "sans-serif"];
+// Self-hosted by next/font in app/layout.tsx (no request to Google at page load).
+const interStack = ["var(--font-inter)", "system-ui", "sans-serif"];
 const fontFamily = {
   ...Object.fromEntries(Object.keys(typography).map((key) => [key, interStack])),
-  display: ["Lora", "Georgia", "serif"],
+  display: ["var(--font-lora)", "Georgia", "serif"],
 };
 
 const config: Config = {
@@ -27,6 +28,8 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // The one blue for anything clickable in the CRM (buttons, toggles, dropdowns, links); everything else stays neutral.
+        action: { DEFAULT: "#2457a6", hover: "#1c4688", soft: "#e8eff9", line: "#a9c3ea" },
         surface: "#f8fafc",
         "surface-dim": "#cfd8e5",
         "surface-bright": "#f8fafc",

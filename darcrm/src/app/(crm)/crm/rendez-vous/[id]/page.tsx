@@ -7,6 +7,7 @@ import { formatLongDateFr, formatTimeFr, telLink, toMonthKey, whatsappLink } fro
 import { getDeps } from "@/infrastructure/container";
 import { AppointmentReportForm } from "@/components/crm/appointment-report-form";
 import { AppointmentStatusBadge } from "@/components/crm/badges";
+import { DeleteAppointmentButton } from "@/components/crm/delete-appointment-button";
 import { PageHeader } from "@/components/crm/page-header";
 import { ActionForm } from "@/components/ui/action-form";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -28,7 +29,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       icon: "person",
       label: "Client",
       value: (
-        <Link href={`/crm/prospects/${appointment.leadId}`} className="text-primary hover:underline">
+        <Link href={`/crm/prospects/${appointment.leadId}`} className="text-action hover:underline">
           {leadName}
         </Link>
       ),
@@ -37,7 +38,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       icon: "home_work",
       label: "Bien",
       value: listing ? (
-        <Link href={`/crm/biens/${listing.ref}/modifier`} className="text-primary hover:underline">
+        <Link href={`/crm/biens/${listing.ref}/modifier`} className="text-action hover:underline">
           {listing.ref} · {listing.title}
         </Link>
       ) : (
@@ -82,6 +83,11 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
                 </Button>
               </ActionForm>
             )}
+            <DeleteAppointmentButton
+              id={appointment.id}
+              label={`${APPOINTMENT_KIND_LABELS[appointment.kind]} avec ${leadName} · ${formatLongDateFr(start)} à ${formatTimeFr(start)}`}
+              backTo={`/crm/rendez-vous?mois=${toMonthKey(start)}`}
+            />
           </>
         }
       />

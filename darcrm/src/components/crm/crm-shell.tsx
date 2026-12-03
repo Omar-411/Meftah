@@ -33,7 +33,7 @@ export function CrmShell({ shell, initialCollapsed, actions, children }: CrmShel
     <div className="min-h-screen bg-surface">
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden border-r border-outline-variant/40 transition-[width] duration-200 ease-out lg:block",
+          "fixed inset-y-0 left-0 z-30 hidden shadow-xl shadow-primary/10 transition-[width] duration-200 ease-out lg:block",
           collapsed ? "w-[76px]" : "w-64",
         )}
       >

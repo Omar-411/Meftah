@@ -68,7 +68,7 @@ export function WhatsappComposer({ leadId, phone, messages }: Props) {
         <p className="mt-1 flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
           <span>{selected.description}</span>
           {edited && (
-            <button type="button" className="text-primary hover:underline" onClick={() => setDrafts((current) => ({ ...current, [selected.key]: selected.text }))}>
+            <button type="button" className="text-action hover:underline" onClick={() => setDrafts((current) => ({ ...current, [selected.key]: selected.text }))}>
               Rétablir le texte du modèle
             </button>
           )}

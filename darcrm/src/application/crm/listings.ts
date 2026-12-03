@@ -8,9 +8,9 @@ import { fail, ok, type Page, type Result } from "@/domain/shared/result";
 import { NotFoundError } from "../errors";
 import { assertCanAccess, requireAdmin, requireStaff } from "../guards";
 import type { CrmListingPageQuery, CrmListingQuery, Deps } from "../ports";
-import { dispatchSavedSearchAlerts } from "./alerts";
+import { dispatchSavedSearchAlerts, notifyMatchingLeads } from "./alerts";
 
-type ListingDeps = Pick<Deps, "listings" | "agents" | "agency" | "accounts" | "alerts">;
+type ListingDeps = Pick<Deps, "listings" | "agents" | "agency" | "accounts" | "alerts" | "leads" | "notifications">;
 
 export async function listCrmListings(deps: Pick<Deps, "listings">, session: Session | null, query: CrmListingQuery): Promise<Listing[]> {
   const staff = requireStaff(session);
@@ -106,7 +106,10 @@ export async function saveListing(deps: ListingDeps, session: Session | null, dr
   };
 
   const saved = await deps.listings.save(listing);
-  if (!wasPublic && isPubliclyVisible(saved)) await dispatchSavedSearchAlerts(deps, toPublicListing(saved), now);
+  if (!wasPublic && isPubliclyVisible(saved)) {
+    await dispatchSavedSearchAlerts(deps, toPublicListing(saved), now);
+    await notifyMatchingLeads(deps, saved, now);
+  }
   return ok(saved);
 }
 

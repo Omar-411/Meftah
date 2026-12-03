@@ -92,7 +92,7 @@ export function MonthGrid({ gridStart, month, today, items }: MonthGridProps) {
                     <AppointmentChip key={item.appointment.id} item={item} />
                   ))}
                   {dayItems.length > MAX_CHIPS && (
-                    <Link href={`/crm/rendez-vous?vue=semaine&semaine=${toDateKey(day)}`} className="block px-1.5 font-label-sm text-label-sm font-semibold text-primary hover:underline">
+                    <Link href={`/crm/rendez-vous?vue=semaine&semaine=${toDateKey(day)}`} className="block px-1.5 font-label-sm text-label-sm font-semibold text-action hover:underline">
                       +{dayItems.length - MAX_CHIPS} autres
                     </Link>
                   )}

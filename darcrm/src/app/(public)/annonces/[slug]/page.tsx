@@ -70,15 +70,29 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
   const interest = `Bonjour, je suis intéressé(e) par ${listing.ref} — ${listing.title}`;
   const city = findCity(listing.cityId);
 
-  const facts: ReadonlyArray<{ icon: string; label: string; value: string }> = [
-    { icon: "home_work", label: "Type", value: PROPERTY_TYPE_LABELS[listing.propertyType] },
-    ...(listing.rooms > 0 ? [{ icon: "bed", label: "Pièces", value: roomsLabel(listing.rooms) }] : []),
+  /** The figures a visitor compares first, shown big under the summary sentence. */
+  const keyFigures: ReadonlyArray<{ icon: string; label: string; value: string }> = [
+    ...(listing.builtArea > 0 ? [{ icon: "square_foot", label: "Surface", value: `${listing.builtArea} m²` }] : []),
+    ...(listing.rooms > 0 ? [{ icon: "meeting_room", label: "Pièces", value: roomsLabel(listing.rooms) }] : []),
+    ...(listing.bedrooms > 0 ? [{ icon: "bed", label: "Chambres", value: String(listing.bedrooms) }] : []),
     ...(listing.bathrooms > 0 ? [{ icon: "bathtub", label: "Salles de bain", value: String(listing.bathrooms) }] : []),
+    ...(listing.terraceArea > 0 ? [{ icon: "deck", label: "Terrasse", value: `${listing.terraceArea} m²` }] : []),
+  ];
+
+  const facts: ReadonlyArray<{ icon: string; label: string; value: string }> = [
+    { icon: "sell", label: "Transaction", value: TRANSACTION_LABELS[listing.transaction] },
+    { icon: "home_work", label: "Type de bien", value: PROPERTY_TYPE_LABELS[listing.propertyType] },
+    { icon: "location_on", label: "Emplacement", value: listing.locationLabel },
     ...(listing.builtArea > 0 ? [{ icon: "square_foot", label: "Surface couverte", value: `${listing.builtArea} m²` }] : []),
     ...(listing.terraceArea > 0 ? [{ icon: "deck", label: "Terrasse", value: `${listing.terraceArea} m²` }] : []),
+    ...(listing.rooms > 0 ? [{ icon: "meeting_room", label: "Pièces", value: roomsLabel(listing.rooms) }] : []),
+    ...(listing.bedrooms > 0 ? [{ icon: "bed", label: "Chambres", value: String(listing.bedrooms) }] : []),
+    ...(listing.bathrooms > 0 ? [{ icon: "bathtub", label: "Salles de bain", value: String(listing.bathrooms) }] : []),
     ...(listing.floorDescription ? [{ icon: "stairs", label: "Étage", value: listing.floorDescription }] : []),
-    ...(listing.titleDeed ? [{ icon: "description", label: "Titre", value: listing.titleDeed }] : []),
+    ...(listing.titleDeed ? [{ icon: "description", label: "Titre de propriété", value: listing.titleDeed }] : []),
     ...(listing.condoFees > 0 ? [{ icon: "payments", label: "Charges", value: `${formatAmount(listing.condoFees)} TND / mois` }] : []),
+    ...(perSqm !== null ? [{ icon: "calculate", label: "Prix au m²", value: `${formatAmount(perSqm)} TND` }] : []),
+    { icon: "tag", label: "Référence", value: listing.ref },
   ];
 
   return (
@@ -145,25 +159,26 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
       <div className="mx-auto max-w-[1200px] px-space-md py-space-xl lg:px-gutter-desktop lg:pt-[56px]">
         <div className="grid gap-space-xl lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16">
           <div className="flex min-w-0 flex-col gap-space-lg">
-            <div className="card border-[#c7d7ee] bg-secondary-container/40 px-space-lg py-space-md">
-              <ListingSentence listing={listing} />
-            </div>
-
-            <DetailSection id="facts" icon="info" title="Caractéristiques">
-              <dl className="grid grid-cols-2 gap-space-sm md:grid-cols-3">
-                {facts.map((fact) => (
-                  <div key={fact.label} className="rounded-xl border border-outline-variant/60 bg-surface-container-low/50 p-space-md">
-                    <dt className="flex items-center gap-1.5 font-label-sm text-label-sm text-on-surface-variant">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-md border border-outline-variant/60 bg-surface-container-lowest text-primary-container">
-                        <Icon name={fact.icon} className="text-[15px]" />
+            <div className="card overflow-hidden">
+              <div className="px-space-lg pb-space-md pt-space-lg">
+                <ListingSentence listing={listing} />
+              </div>
+              {keyFigures.length > 0 && (
+                <ul aria-label="Chiffres clés" className="grid grid-cols-2 border-t border-outline-variant/40 bg-surface-container-low/50 sm:grid-cols-3 md:flex md:divide-x md:divide-outline-variant/40">
+                  {keyFigures.map((figure) => (
+                    <li key={figure.label} className="flex items-center gap-space-sm px-space-lg py-space-md md:flex-1">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-container-lowest text-primary-container shadow-sm ring-1 ring-outline-variant/40">
+                        <Icon name={figure.icon} className="text-[22px]" />
                       </span>
-                      {fact.label}
-                    </dt>
-                    <dd className="mt-2 font-headline-sm text-headline-sm text-on-surface">{fact.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </DetailSection>
+                      <div className="min-w-0">
+                        <p className="whitespace-nowrap text-[20px] font-semibold leading-tight text-on-surface">{figure.value}</p>
+                        <p className="font-label-sm text-label-sm text-on-surface-variant">{figure.label}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
 
             <DetailSection id="description" icon="description" title="Description">
               <p className="max-w-[68ch] whitespace-pre-line font-body-lg text-body-lg leading-relaxed text-on-surface-variant">{listing.description}</p>
@@ -171,12 +186,14 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
 
             {listing.amenityIds.length > 0 && (
               <DetailSection id="amenities" icon="checklist" title="Équipements">
-                <ul className="flex flex-wrap gap-space-sm">
+                <ul className="grid gap-x-space-lg gap-y-space-sm sm:grid-cols-2 md:grid-cols-3">
                   {listing.amenityIds.map((id) => {
                     const amenity = findAmenity(id);
                     return amenity ? (
-                      <li key={id} className="inline-flex items-center gap-2 rounded-lg border border-outline-variant/70 bg-surface-container-lowest px-3 py-2 font-body-md text-body-md text-on-surface shadow-sm">
-                        <Icon name={amenity.icon} className="text-[20px] text-primary-container" />
+                      <li key={id} className="flex items-center gap-space-sm font-body-md text-body-md text-on-surface">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary-container/60 text-primary-container">
+                          <Icon name={amenity.icon} className="text-[19px]" />
+                        </span>
                         {amenity.label}
                       </li>
                     ) : null;
@@ -184,6 +201,20 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
                 </ul>
               </DetailSection>
             )}
+
+            <DetailSection id="facts" icon="info" title="Caractéristiques">
+              <dl className="grid gap-x-space-xl sm:grid-cols-2">
+                {facts.map((fact) => (
+                  <div key={fact.label} className="flex items-center justify-between gap-space-md border-b border-outline-variant/40 py-3">
+                    <dt className="flex items-center gap-2 font-body-md text-body-md text-on-surface-variant">
+                      <Icon name={fact.icon} className="text-[18px] text-outline" />
+                      {fact.label}
+                    </dt>
+                    <dd className="text-right font-label-md text-label-md font-semibold text-on-surface">{fact.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </DetailSection>
           </div>
 
           <aside className="lg:sticky lg:top-[88px] lg:self-start">

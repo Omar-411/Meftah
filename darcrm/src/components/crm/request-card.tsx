@@ -36,7 +36,7 @@ export function RequestCard({ request, now, showAgent }: Props) {
             {showAgent && <> · pour {agentName}</>}
           </p>
         </div>
-        <Link href={`/crm/prospects/${lead.id}`} className="inline-flex items-center gap-1 font-label-md text-label-md font-semibold text-primary hover:underline">
+        <Link href={`/crm/prospects/${lead.id}`} className="inline-flex items-center gap-1 font-label-md text-label-md font-semibold text-action hover:underline">
           Fiche du prospect
           <Icon name="arrow_forward" className="text-[18px]" />
         </Link>

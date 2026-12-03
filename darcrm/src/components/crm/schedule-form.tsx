@@ -16,12 +16,14 @@ interface Props {
   leadOptions: readonly Option[];
   listingOptions: readonly Option[];
   defaultLeadId: string;
+  /** Pre-selected property (from the call sheet: the listing the client called about or the first one ticked). */
+  defaultListingId?: string;
   defaultDate: string;
   /** Today, to tell a planned appointment from one being logged afterwards. */
   todayKey: string;
 }
 
-export function ScheduleForm({ leadOptions, listingOptions, defaultLeadId, defaultDate, todayKey }: Props) {
+export function ScheduleForm({ leadOptions, listingOptions, defaultLeadId, defaultListingId = "", defaultDate, todayKey }: Props) {
   const [state, action] = useActionState(scheduleAppointmentAction, IDLE);
   const [kind, setKind] = useState<AppointmentKind>("visit");
   const [date, setDate] = useState(defaultDate);
@@ -47,7 +49,7 @@ export function ScheduleForm({ leadOptions, listingOptions, defaultLeadId, defau
         </SelectInput>
       </Field>
       <Field label={kind === "visit" ? "Bien visité" : "Bien concerné (facultatif)"} htmlFor="listingId" error={errors.listingId} className="sm:col-span-2">
-        <SelectInput id="listingId" name="listingId" defaultValue="" required={kind === "visit"}>
+        <SelectInput id="listingId" name="listingId" defaultValue={listingOptions.some((option) => option.id === defaultListingId) ? defaultListingId : ""} required={kind === "visit"}>
           <option value="" disabled={kind === "visit"}>{kind === "visit" ? "Choisir…" : "Aucun bien en particulier"}</option>
           {listingOptions.map((option) => (
             <option key={option.id} value={option.id}>{option.label}</option>

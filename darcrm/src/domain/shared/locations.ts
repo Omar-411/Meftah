@@ -33,6 +33,19 @@ export const CITIES: readonly City[] = [
 
 export const GREATER_TUNIS = "Grand Tunis";
 
+/** Areas clients name as one ("la banlieue nord"): picked in one click when taking a prospect's search. */
+export interface ZoneGroup {
+  readonly id: string;
+  readonly label: string;
+  readonly cityIds: readonly string[];
+}
+
+export const ZONE_GROUPS: readonly ZoneGroup[] = [
+  { id: "banlieue-nord", label: "Banlieue nord", cityIds: ["la-marsa", "gammarth", "carthage", "sidi-bou-said", "le-kram"] },
+  { id: "lac", label: "Lac et alentours", cityIds: ["berges-du-lac", "aouina", "ain-zaghouan", "jardins-de-carthage"] },
+  { id: "ariana", label: "Ariana et Soukra", cityIds: ["ennasr", "ariana", "la-soukra", "raoued"] },
+];
+
 export function findCity(id: string): City | undefined {
   return CITIES.find((city) => city.id === id);
 }

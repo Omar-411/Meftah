@@ -29,5 +29,7 @@ export const ENDPOINTS = {
     users: "crm/users",
     tasks: "crm/tasks",
     templates: "crm/templates",
+    /** Activity log ("Timestamps"), admins only. */
+    audit: "crm/audit",
   },
 } as const;

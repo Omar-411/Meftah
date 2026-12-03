@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Inter, Lora } from "next/font/google";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
@@ -14,26 +16,23 @@ export const metadata: Metadata = {
   description: "CRM immobilier pour agences et conseillers en Tunisie.",
 };
 
+// Fonts are downloaded at build time and served from this site (preloaded, no render-blocking request to Google).
+// Tailwind reads them through these CSS variables (tailwind.config.ts).
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const lora = Lora({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-lora", display: "swap" });
+
+/**
+ * Material Symbols Outlined with only the FILL axis (465 KB instead of 4 MB for every axis): the app only toggles
+ * FILL (sidebar, bell, toasts). To use weight or optical size, download a font with those axes instead.
+ * "block" so an icon never shows its ligature name ("home_work") while loading.
+ */
+const icons = localFont({ src: "./fonts/material-symbols-outlined.woff2", variable: "--font-icons", display: "block", weight: "400", adjustFontFallback: false });
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-        />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&display=swap"
-        />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
-        />
-      </head>
-      <body className="bg-surface font-body-md text-on-surface antialiased">{children}
+    <html lang="fr" className={`${inter.variable} ${lora.variable} ${icons.variable}`}>
+      <body className="bg-surface font-body-md text-on-surface antialiased">
+        {children}
         <Toaster />
       </body>
     </html>

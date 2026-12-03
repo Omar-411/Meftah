@@ -1,4 +1,5 @@
 import type { Listing } from "@/domain/listing/listing";
+import type { MatchCandidate } from "@/domain/matching/matching";
 import { cityLabel } from "@/domain/shared/locations";
 import type { TransactionType } from "@/domain/listing/catalog";
 
@@ -33,5 +34,25 @@ export function toListingBrief(listing: Listing): ListingBrief {
     photoUrl: cover?.url ?? null,
     photoAlt: cover?.alt ?? listing.title,
     agentId: listing.agentId,
+  };
+}
+
+/**
+ * A listing the call sheet can score in the browser while the agent types: the brief plus the fields
+ * matching reads. Still nothing owner-related, and only listings that are on the site.
+ */
+export interface MatchableListing extends ListingBrief, Omit<MatchCandidate, "id" | "transaction" | "price" | "rooms" | "builtArea"> {
+  readonly slug: string;
+}
+
+export function toMatchableListing(listing: Listing): MatchableListing {
+  return {
+    ...toListingBrief(listing),
+    slug: listing.slug,
+    propertyType: listing.propertyType,
+    cityId: listing.cityId,
+    status: listing.status,
+    visibility: listing.visibility,
+    amenityIds: listing.amenityIds,
   };
 }

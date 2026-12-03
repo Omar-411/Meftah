@@ -1,7 +1,6 @@
-import { appointmentSubject } from "@/domain/appointment/appointment";
 import Link from "next/link";
 import { getAdminOverview, getAgentDashboard, type AdminOverview, type AgentDashboard } from "@/application/crm/dashboard";
-import { formatAmount, formatAmountCompact, formatLongDateFr, formatRelativeFr, formatTimeFr, pluralize } from "@/domain/shared/format";
+import { formatAmount, formatAmountCompact, formatLongDateFr, formatRelativeFr, pluralize } from "@/domain/shared/format";
 import { LEAD_STAGES, SOURCE_ICONS, STAGE_LABELS } from "@/domain/lead/lead";
 import { getDeps } from "@/infrastructure/container";
 import { ListingThumb } from "@/components/crm/listing-thumb";
@@ -12,6 +11,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { MonthlyBarChart } from "@/components/ui/bar-chart";
 import { Icon } from "@/components/ui/icon";
 import { Panel } from "@/components/ui/panel";
+import { AgendaCard } from "./_lib/agenda-card";
 import { loadOrRedirect, requireStaffPage } from "./_lib/guard";
 
 export default async function DashboardPage() {
@@ -26,10 +26,42 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <PageHeader title={`Bonjour ${session.displayName.split(" ")[0]}`} subtitle={formatLongDateFr(now)} />
+      <PageHeader title={`Bonjour ${session.displayName.split(" ")[0]}`} subtitle={formatLongDateFr(now)} actions={<AgendaCard session={session} now={now} today={agent.todayAgenda} />} />
       {admin && <AdminSection overview={admin} />}
       <AgentSection data={agent} isAdmin={admin !== null} />
     </>
+  );
+}
+
+function AdminStats({ overview }: { overview: AdminOverview }) {
+  return (
+    <div className="grid grid-cols-2 gap-space-md lg:grid-cols-4">
+      <StatCard icon="public" label="Biens en ligne" value={String(overview.listings.published)} hint={`${overview.listings.drafts} brouillon(s) · ${overview.listings.reserved} réservé(s)`} href="/crm/biens" />
+      <StatCard icon="groups" label="Prospects ouverts" value={String(overview.openLeads)} hint={`${overview.unattendedLeads.length} sans réponse > 24 h`} href="/crm/prospects" />
+      <StatCard icon="event" label="Visites cette semaine" value={String(overview.visitsThisWeek)} href="/crm/rendez-vous" />
+      <StatCard icon="payments" label="Commissions du mois" value={`${formatAmountCompact(overview.monthDeals.commission)} TND`} hint={`${pluralize(overview.monthDeals.count, "vente")} · ${formatAmountCompact(overview.monthDeals.volume)} TND`} />
+    </div>
+  );
+}
+
+function AgentStats({ data }: { data: AgentDashboard }) {
+  return (
+    <div className="grid grid-cols-2 gap-space-md lg:grid-cols-4">
+      <StatCard icon="groups" label="Prospects actifs" value={String(data.activeLeads)} hint={`${data.hotLeads} en négociation`} href="/crm/prospects" />
+      <StatCard icon="event" label="Visites aujourd'hui" value={String(data.visitsToday)} hint={`${data.visitsThisWeek} cette semaine`} href="/crm/rendez-vous" />
+      <StatCard icon="payments" label="Commission du mois" value={`${formatAmountCompact(data.monthDeals.commission)} TND`} hint={pluralize(data.monthDeals.count, "vente")} />
+      <div className="card p-space-md">
+        <div className="flex items-center gap-2 text-on-surface-variant">
+          <Icon name="flag" className="text-[20px] text-primary" />
+          <span className="font-label-md text-label-md">Objectif du mois</span>
+        </div>
+        <p className="mt-space-sm font-currency-display text-[28px] font-bold leading-none text-on-surface">{data.goal.percent}%</p>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-container-low">
+          <div className="h-full rounded-full bg-secondary" style={{ width: `${data.goal.percent}%` }} />
+        </div>
+        <p className="mt-1 font-label-sm text-label-sm text-on-surface-variant">{data.goal.closed} / {data.goal.target} ventes</p>
+      </div>
+    </div>
   );
 }
 
@@ -37,12 +69,7 @@ function AdminSection({ overview }: { overview: AdminOverview }) {
   const maxStage = Math.max(...Object.values(overview.pipeline), 1);
   return (
     <section aria-label="Vue de l'agence" className="mb-space-xl space-y-space-lg">
-      <div className="grid grid-cols-2 gap-space-md lg:grid-cols-4">
-        <StatCard icon="public" label="Biens en ligne" value={String(overview.listings.published)} hint={`${overview.listings.drafts} brouillon(s) · ${overview.listings.reserved} réservé(s)`} href="/crm/biens" />
-        <StatCard icon="groups" label="Prospects ouverts" value={String(overview.openLeads)} hint={`${overview.unattendedLeads.length} sans réponse > 24 h`} href="/crm/prospects" />
-        <StatCard icon="event" label="Visites cette semaine" value={String(overview.visitsThisWeek)} href="/crm/rendez-vous" />
-        <StatCard icon="payments" label="Commissions du mois" value={`${formatAmountCompact(overview.monthDeals.commission)} TND`} hint={`${pluralize(overview.monthDeals.count, "vente")} · ${formatAmountCompact(overview.monthDeals.volume)} TND`} />
-      </div>
+      <AdminStats overview={overview} />
 
       <div className="grid gap-space-lg lg:grid-cols-2">
         <Panel icon="bar_chart" title="Ventes sur 6 mois">
@@ -64,7 +91,7 @@ function AdminSection({ overview }: { overview: AdminOverview }) {
       </div>
 
       <div className="grid gap-space-lg lg:grid-cols-[1.4fr_1fr]">
-        <Panel icon="leaderboard" title="Performance des agents" trailing={<Link href="/crm/agents" className="font-label-md text-label-md text-primary hover:underline">Détail</Link>}>
+        <Panel icon="leaderboard" title="Performance des agents" trailing={<Link href="/crm/agents" className="font-label-md text-label-md text-action hover:underline">Détail</Link>}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[480px] text-left">
               <thead className="font-label-sm text-label-sm text-on-surface-variant">
@@ -120,42 +147,9 @@ function AgentSection({ data, isAdmin }: { data: AgentDashboard; isAdmin: boolea
     <section aria-label={isAdmin ? "Mon activité" : "Mon tableau de bord"} className="space-y-space-lg">
       {isAdmin && <h2 className="font-display text-[20px] font-semibold text-on-surface">Mon activité</h2>}
 
-      <div className="grid grid-cols-2 gap-space-md lg:grid-cols-4">
-        <StatCard icon="groups" label="Prospects actifs" value={String(data.activeLeads)} hint={`${data.hotLeads} en négociation`} href="/crm/prospects" />
-        <StatCard icon="event" label="Visites aujourd'hui" value={String(data.visitsToday)} hint={`${data.visitsThisWeek} cette semaine`} href="/crm/rendez-vous" />
-        <StatCard icon="payments" label="Commission du mois" value={`${formatAmountCompact(data.monthDeals.commission)} TND`} hint={pluralize(data.monthDeals.count, "vente")} />
-        <div className="card p-space-md">
-          <div className="flex items-center gap-2 text-on-surface-variant">
-            <Icon name="flag" className="text-[20px] text-primary" />
-            <span className="font-label-md text-label-md">Objectif du mois</span>
-          </div>
-          <p className="mt-space-sm font-currency-display text-[28px] font-bold leading-none text-on-surface">{data.goal.percent}%</p>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-container-low">
-            <div className="h-full rounded-full bg-secondary" style={{ width: `${data.goal.percent}%` }} />
-          </div>
-          <p className="mt-1 font-label-sm text-label-sm text-on-surface-variant">{data.goal.closed} / {data.goal.target} ventes</p>
-        </div>
-      </div>
+      <AgentStats data={data} />
 
-      <div className="grid gap-space-lg lg:grid-cols-2">
-        <Panel icon="today" title="Agenda du jour" trailing={<Link href="/crm/rendez-vous" className="font-label-md text-label-md text-primary hover:underline">Semaine</Link>}>
-          {data.todayAgenda.length === 0 ? (
-            <p className="font-body-md text-body-md text-on-surface-variant">Aucune visite aujourd'hui.</p>
-          ) : (
-            <ul className="space-y-space-sm">
-              {data.todayAgenda.map((item) => (
-                <li key={item.appointment.id} className="flex items-center gap-space-sm">
-                  <span className="w-14 shrink-0 font-label-md text-label-md font-semibold text-primary">{formatTimeFr(new Date(item.appointment.startsAt))}</span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-label-md text-label-md font-semibold text-on-surface">{item.leadName}</span>
-                    <span className="block truncate font-body-sm text-body-sm text-on-surface-variant">{appointmentSubject(item.appointment.kind, item.listing)}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-
+      <div className="grid gap-space-lg lg:grid-cols-2 xl:grid-cols-3">
         <Panel icon="checklist" title="À faire">
           {data.todos.length === 0 ? (
             <p className="font-body-md text-body-md text-on-surface-variant">Rien d'urgent. Bon travail !</p>

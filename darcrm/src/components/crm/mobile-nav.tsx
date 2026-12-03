@@ -58,7 +58,7 @@ export function MobileNav(props: ShellProps) {
                 type="button"
                 aria-label="Fermer le menu"
                 onClick={() => setOpen(false)}
-                className="absolute right-2 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+                className="absolute right-2 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
               >
                 <Icon name="close" className="text-[22px]" />
               </button>

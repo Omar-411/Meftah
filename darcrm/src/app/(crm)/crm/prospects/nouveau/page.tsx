@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { listCrmListings } from "@/application/crm/listings";
+import { listMatchableListings } from "@/application/crm/leads";
 import { getDeps } from "@/infrastructure/container";
-import { NewLeadForm } from "@/components/crm/new-lead-form";
+import { CallSheet } from "@/components/crm/call-sheet";
 import { PageHeader } from "@/components/crm/page-header";
 import { loadOrRedirect, requireStaffPage } from "../../_lib/guard";
 
@@ -9,14 +9,12 @@ export const metadata: Metadata = { title: "Nouveau prospect" };
 
 export default async function NewLeadPage() {
   const session = await requireStaffPage("/crm/prospects/nouveau");
-  const listings = await loadOrRedirect(() => listCrmListings(getDeps(), session, { status: "available" }));
+  const listings = await loadOrRedirect(() => listMatchableListings(getDeps(), session));
 
   return (
     <>
-      <PageHeader title="Nouveau prospect" subtitle="Ajoutez un contact reçu par téléphone, WhatsApp ou en agence. Il vous est assigné." />
-      <div className="max-w-3xl">
-        <NewLeadForm listingOptions={listings.map((listing) => ({ id: listing.id, label: `${listing.ref} · ${listing.title}` }))} />
-      </div>
+      <PageHeader title="Nouveau prospect" subtitle="À remplir pendant l'appel : les biens qui correspondent s'affichent au fur et à mesure. Le prospect vous est assigné." />
+      <CallSheet listings={listings} listingOptions={listings.map((listing) => ({ id: listing.id, label: `${listing.ref} · ${listing.title}` }))} />
     </>
   );
 }

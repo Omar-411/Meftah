@@ -1,7 +1,10 @@
 import { ActionForm } from "@/components/ui/action-form";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getLeadDetail } from "@/application/crm/leads";
+import { getLeadDetail, listMatchableListings } from "@/application/crm/leads";
+import type { LeadSearch } from "@/domain/lead/criteria";
+import { leadTemperature } from "@/domain/lead/lead";
+import { LeadSearchPanel } from "@/components/crm/lead-search-panel";
 import { listTasks } from "@/application/crm/tasks";
 import { composeMessages } from "@/application/crm/templates";
 import { listCrmListings } from "@/application/crm/listings";
@@ -11,12 +14,11 @@ import { commissionOf } from "@/domain/deal/deal";
 import { SOURCE_ICONS, SOURCE_LABELS } from "@/domain/lead/lead";
 import { toDateKey, formatAmount, formatLongDateFr, formatTimeFr, telLink, whatsappLink } from "@/domain/shared/format";
 import { getDeps } from "@/infrastructure/container";
-import { AppointmentStatusBadge, StageBadge } from "@/components/crm/badges";
+import { AppointmentStatusBadge, StageBadge, TemperatureBadge } from "@/components/crm/badges";
 import { WhatsappComposer } from "@/components/crm/whatsapp-composer";
 import { TaskForm } from "@/components/crm/task-form";
 import { TaskRow } from "@/components/crm/task-row";
 import { LeadActivity } from "@/components/crm/lead-activity";
-import { LeadCriteriaForm } from "@/components/crm/lead-criteria-form";
 import { LeadStageActions } from "@/components/crm/lead-stage-actions";
 import { ListingThumb } from "@/components/crm/listing-thumb";
 import { PageHeader } from "@/components/crm/page-header";
@@ -36,12 +38,24 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
   const deps = getDeps();
   const now = new Date();
 
-  const [detail, ownListings, tasks, composed] = await loadOrRedirect(() =>
-    Promise.all([getLeadDetail(deps, session, id), listCrmListings(deps, session, {}), listTasks(deps, session, { leadId: id, includeDone: true }), composeMessages(deps, session, id, now)]),
+  const [detail, ownListings, tasks, composed, matchable] = await loadOrRedirect(() =>
+    Promise.all([
+      getLeadDetail(deps, session, id),
+      listCrmListings(deps, session, {}),
+      listTasks(deps, session, { leadId: id, includeDone: true }),
+      composeMessages(deps, session, id, now),
+      listMatchableListings(deps, session),
+    ]),
   );
   const todayKey = toDateKey(now);
   const orderedTasks = [...tasks].sort((a, b) => Number(a.doneAt !== null) - Number(b.doneAt !== null) || a.dueDate.localeCompare(b.dueDate));
-  const { lead, agent, agents, listing, activities, appointments, matches, deal } = detail;
+  const { lead, agent, agents, listing, activities, appointments, deal } = detail;
+  const savedSearch: LeadSearch = {
+    criteria: { ...lead.criteria, amenityIds: lead.criteria.amenityIds ?? [] },
+    timeline: lead.timeline ?? null,
+    financing: lead.financing ?? null,
+    matchAlerts: lead.matchAlerts ?? false,
+  };
 
   const dealOptions = ownListings.filter((candidate) => candidate.status !== "closed").map((candidate) => ({ id: candidate.id, label: `${candidate.ref} · ${candidate.title}`, price: candidate.price }));
   const interest = listing ? `Bonjour ${lead.fullName.split(" ")[0]}, je vous contacte au sujet de ${listing.title}.` : `Bonjour ${lead.fullName.split(" ")[0]}, je vous contacte de la part de l'agence.`;
@@ -51,7 +65,12 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
       <PageHeader
         title={lead.fullName}
         subtitle={`${SOURCE_LABELS[lead.source]} · reçu le ${formatLongDateFr(new Date(lead.createdAt))}`}
-        actions={<StageBadge stage={lead.stage} />}
+        actions={
+          <>
+            <TemperatureBadge temperature={leadTemperature(lead)} />
+            <StageBadge stage={lead.stage} />
+          </>
+        }
       />
 
       <div className="grid gap-space-lg lg:grid-cols-[1fr_360px]">
@@ -83,6 +102,8 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
               defaultCommissionRate={agent.defaultCommissionRate}
             />
           </Panel>
+
+          <LeadSearchPanel key={JSON.stringify(savedSearch)} leadId={lead.id} clientName={lead.fullName} phone={lead.phone} initial={savedSearch} listings={matchable} />
 
           {lead.message && (
             <Panel icon="format_quote" title="Message reçu">
@@ -193,30 +214,6 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
             )}
           </Panel>
 
-          <Panel icon="tune" title="Critères de recherche">
-            <LeadCriteriaForm key={lead.updatedAt} leadId={lead.id} criteria={lead.criteria} />
-          </Panel>
-
-          <Panel icon="join_inner" title="Biens suggérés">
-            {matches.length === 0 ? (
-              <p className="font-body-md text-body-md text-on-surface-variant">Renseignez les critères pour obtenir des suggestions.</p>
-            ) : (
-              <ul className="space-y-space-sm">
-                {matches.map(({ match, listing: suggested }) => (
-                  <li key={suggested.id}>
-                    <Link href={`/crm/biens/${suggested.ref}/modifier`} className="flex items-center gap-space-sm rounded-lg p-1 hover:bg-surface-container-low">
-                      <ListingThumb url={suggested.photoUrl} alt={suggested.photoAlt} className="h-12 w-16" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-label-md text-label-md font-semibold text-on-surface">{suggested.title}</span>
-                        <span className="block truncate font-label-sm text-label-sm text-on-surface-variant">{match.reasons.join(" · ")}</span>
-                      </span>
-                      <Badge tone={match.score >= 80 ? "success" : "info"}>{match.score}%</Badge>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
         </div>
       </div>
     </>

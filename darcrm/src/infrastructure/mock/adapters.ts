@@ -2,6 +2,7 @@ import { siteRequestNotifications } from "@/domain/account/notifications";
 import type {
   AccountDirectory,
   AccountRepository,
+  AuditLogRepository,
   AgencyRepository,
   AgentRepository,
   AlertGateway,
@@ -22,6 +23,7 @@ import type {
   TemplateRepository,
   UserRepository,
 } from "@/application/ports";
+import { pageAuditEntries, type AuditEntry, type AuditQuery } from "@/domain/audit/audit";
 import type { PublicUser } from "@/domain/account/account";
 import type { ManagedAccount, NewStaffAccount, StaffAccountRole, StaffAccountUpdate } from "@/domain/account/managed-account";
 import type { Agent } from "@/domain/agent/agent";
@@ -35,7 +37,7 @@ import { matchesFilters, sortListings, type SearchQuery } from "@/domain/listing
 import { isPubliclyVisible, toPublicListing, type PublicListing } from "@/domain/listing/listing";
 import { newId } from "@/domain/shared/id";
 import type { InquiryInput } from "@/application/public/create-inquiry";
-import { EMPTY_CRITERIA, type Lead } from "@/domain/lead/lead";
+import { EMPTY_CRITERIA, phoneKey, type Lead } from "@/domain/lead/lead";
 import { fail, ok, type Result } from "@/domain/shared/result";
 import { getStore, type MockStore } from "./store";
 
@@ -317,6 +319,10 @@ export class MockLeadRepository implements LeadRepository {
     return this.store().leads.find((lead) => lead.id === id) ?? null;
   }
 
+  async findByPhone(key: string) {
+    return this.store().leads.filter((lead) => phoneKey(lead.phone) === key);
+  }
+
   async create(lead: MockStore["leads"][number]) {
     this.store().leads.push(lead);
     return lead;
@@ -356,11 +362,17 @@ export class MockAppointmentRepository implements AppointmentRepository {
 
   async create(appointment: MockStore["appointments"][number]) {
     this.store().appointments.push(appointment);
+    return appointment;
   }
 
   async save(appointment: MockStore["appointments"][number]) {
     const store = this.store();
     store.appointments = store.appointments.map((item) => (item.id === appointment.id ? appointment : item));
+  }
+
+  async remove(id: string) {
+    const store = this.store();
+    store.appointments = store.appointments.filter((item) => item.id !== id);
   }
 }
 
@@ -532,5 +544,54 @@ export class MockInquiryGateway implements InquiryGateway {
 export class MockAlertGateway implements AlertGateway {
   async sendWhatsapp(input: { to: string; text: string }) {
     console.info(`[mock whatsapp] -> ${input.to}: ${input.text}`);
+  }
+}
+
+const globalForAudit = globalThis as typeof globalThis & { __darcrmAudit?: AuditEntry[] };
+
+/** A few believable entries built from the demo store, so the page has something to show without the server. */
+function demoAuditEntries(store: MockStore): AuditEntry[] {
+  const staff = store.credentials.map((credential) => credential.session).filter((session) => session.role !== "user");
+  const listings = store.listings.slice(0, 4);
+  const leads = store.leads.slice(0, 2);
+  const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const actor = (index: number) => staff[index % Math.max(1, staff.length)];
+  const entries: AuditEntry[] = [];
+  const push = (minutes: number, action: AuditEntry["action"], who: number, target?: { id: string; label: string; ref?: string }) => {
+    const session = actor(who);
+    entries.push({
+      id: `audit_demo_${entries.length + 1}`,
+      at: minutesAgo(minutes),
+      action,
+      actorId: session?.userId ?? null,
+      actorName: session?.displayName ?? "Visiteur du site",
+      actorRole: session?.role ?? "visitor",
+      targetId: target?.id ?? null,
+      targetLabel: target?.label ?? null,
+      targetRef: target?.ref ?? null,
+    });
+  };
+  push(3, "auth.login", 1);
+  listings.forEach((listing, index) => push(12 + index * 47, index % 2 ? "listing.update" : "listing.publish", index, { id: listing.id, label: `${listing.title} (${listing.ref})`, ref: listing.ref }));
+  leads.forEach((lead, index) => push(95 + index * 130, "lead.activity", index + 1, { id: lead.id, label: lead.fullName }));
+  push(60 * 26, "settings.agency", 0);
+  push(60 * 27, "auth.login", 0);
+  return entries;
+}
+
+export class MockAuditLogRepository implements AuditLogRepository {
+  constructor(private readonly store: () => MockStore = getStore) {}
+
+  private entries() {
+    globalForAudit.__darcrmAudit ??= demoAuditEntries(this.store());
+    return globalForAudit.__darcrmAudit;
+  }
+
+  async record(entry: AuditEntry) {
+    this.entries().push(entry);
+  }
+
+  async page(query: AuditQuery) {
+    return pageAuditEntries(this.entries(), query);
   }
 }

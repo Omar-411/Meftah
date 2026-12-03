@@ -110,12 +110,12 @@ export function ListingForm({ initial, agentOptions }: ListingFormProps) {
             {isNew ? "Créer le bien" : "Enregistrer"}
           </SubmitButton>
           {!isNew && live && (
-            <Link href={`/annonces/${draft.slug}`} target="_blank" className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-surface-container-low font-label-md text-label-md text-on-surface hover:bg-surface-container-high">
+            <Link href={`/annonces/${draft.slug}`} target="_blank" className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-action-line bg-surface-container-lowest font-label-md text-label-md font-semibold text-action shadow-sm transition-colors hover:border-action hover:bg-action-soft">
               <Icon name="open_in_new" className="text-[18px]" />
               Voir sur le site
             </Link>
           )}
-          <Link href="/crm/biens" className="inline-flex h-10 items-center justify-center font-label-md text-label-md text-on-surface-variant hover:text-on-surface">
+          <Link href="/crm/biens" className="inline-flex h-10 items-center justify-center gap-1 font-label-md text-label-md font-medium text-action hover:underline">
             Retour à la liste
           </Link>
         </div>

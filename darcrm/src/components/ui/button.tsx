@@ -8,11 +8,12 @@ export type ButtonSize = "sm" | "md" | "lg";
 const VARIANTS: Record<ButtonVariant, string> = {
   // Every variant draws a 1px border (transparent or tinted) so buttons side by side line up and read as solid shapes.
   primary:
-    "border-primary bg-primary-container text-on-primary shadow-[0_1px_2px_rgba(11,31,58,0.25),inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-primary hover:shadow-md",
+    "border-action-hover bg-gradient-to-b from-[#2d66bd] to-action text-white shadow-[0_6px_16px_-6px_rgba(36,87,166,0.6),inset_0_1px_0_rgba(255,255,255,0.18)] " +
+    "hover:from-action hover:to-action-hover hover:shadow-[0_10px_22px_-8px_rgba(36,87,166,0.7),inset_0_1px_0_rgba(255,255,255,0.18)]",
   secondary:
-    "border-outline-variant bg-surface-container-lowest text-on-surface shadow-sm hover:border-primary-container/60 hover:bg-secondary-container/60 hover:text-primary-container",
-  ghost: "border-transparent text-on-surface-variant hover:border-outline-variant/60 hover:bg-surface-container-low hover:text-on-surface",
-  danger: "border-error/30 bg-error-container text-on-error-container hover:bg-error hover:text-on-error",
+    "border-action-line bg-surface-container-lowest text-action shadow-sm hover:border-action hover:bg-action-soft",
+  ghost: "border-transparent text-action hover:border-action-line/70 hover:bg-action-soft",
+  danger: "border-error bg-error text-on-error shadow-[0_6px_16px_-6px_rgba(186,26,26,0.55)] hover:bg-[#9a1515]",
   "danger-ghost": "border-transparent text-error hover:border-error/30 hover:bg-error-container hover:text-on-error-container",
   whatsapp:
     "border-primary bg-primary text-on-primary shadow-[0_1px_2px_rgba(11,31,58,0.25),inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-primary-container hover:shadow-md",
@@ -29,7 +30,7 @@ export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize
   return cn(
     "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border font-semibold transition-[color,background-color,border-color,box-shadow,transform] duration-150",
     "active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60",
-    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container",
+    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action",
     VARIANTS[variant],
     SIZES[size],
     className,

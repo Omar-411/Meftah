@@ -44,7 +44,7 @@ export function TaskRow({ task, todayKey, lead, showDate = false }: Props) {
         <p className={cn("font-body-md text-body-md", done ? "text-on-surface-variant line-through" : "text-on-surface")}>{task.title}</p>
         <p className="flex flex-wrap items-center gap-x-3 font-label-sm text-label-sm text-on-surface-variant">
           {lead && (
-            <Link href={`/crm/prospects/${lead.id}`} className="inline-flex items-center gap-1 text-primary hover:underline">
+            <Link href={`/crm/prospects/${lead.id}`} className="inline-flex items-center gap-1 text-action hover:underline">
               <Icon name="person" className="text-[14px]" />
               {lead.fullName}
             </Link>

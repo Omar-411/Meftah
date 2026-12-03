@@ -164,7 +164,7 @@ export default async function ListingsAdminPage({ searchParams }: { searchParams
                     <span className="block font-semibold text-on-surface">{formatSinceFr(shown, now)}</span>
                   </span>
                   <span className="hidden w-12 text-right font-label-sm text-label-sm text-on-surface-variant md:block" title="Qualité de l'annonce">{completenessPercent(listing)}%</span>
-                  <ListingRowActions id={listing.id} visibility={listing.visibility} status={listing.status} />
+                  <ListingRowActions id={listing.id} listingRef={listing.ref} title={listing.title || "Sans titre"} visibility={listing.visibility} status={listing.status} />
                 </li>
               );
             })}

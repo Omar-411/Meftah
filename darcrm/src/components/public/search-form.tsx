@@ -22,20 +22,29 @@ interface SearchFormProps {
 export function SearchForm({ filters, sort, variant }: SearchFormProps) {
   const full = variant === "full";
   return (
-    <form action="/annonces" method="get" className="rounded-2xl bg-surface-container-lowest p-space-md shadow-lg">
-      <fieldset className="mb-space-md inline-flex rounded-lg bg-surface-container-low p-1">
+    <form
+      action="/annonces"
+      method="get"
+      className={
+        // Navy panel like the home hero; field labels go light blue, the fields themselves stay white for legibility.
+        "relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-[#0f2849] to-[#17407c] p-space-md shadow-[0_24px_48px_-24px_rgba(11,31,58,0.7)] ring-1 ring-white/10 md:p-space-lg " +
+        "[&_label]:text-[#c9d9f0]"
+      }
+    >
+      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 -z-10 h-64 w-64 rounded-full bg-[#2457a6]/40 blur-[90px]" />
+      <fieldset className="mb-space-md inline-flex rounded-xl border border-white/10 bg-white/[0.07] p-1">
         <legend className="sr-only">Type de transaction</legend>
         {(["sale", "rent"] as const).map((value) => (
           <label key={value} className="cursor-pointer">
             <input type="radio" name="type" value={value} defaultChecked={filters.transaction === value} className="peer sr-only" />
-            <span className="block rounded-md px-space-lg py-1.5 font-label-md text-label-md text-on-surface-variant transition-all peer-checked:bg-surface-container-lowest peer-checked:font-semibold peer-checked:text-primary peer-checked:shadow-sm peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary-container">
+            <span className="block rounded-lg px-space-lg py-1.5 font-label-md text-label-md text-white/70 transition-all hover:text-white peer-checked:bg-white peer-checked:font-semibold peer-checked:text-primary peer-checked:shadow-md peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-white/70">
               {value === "sale" ? "Acheter" : "Louer"}
             </span>
           </label>
         ))}
         <label className="cursor-pointer">
           <input type="radio" name="type" value="" defaultChecked={!filters.transaction} className="peer sr-only" />
-          <span className="block rounded-md px-space-lg py-1.5 font-label-md text-label-md text-on-surface-variant transition-all peer-checked:bg-surface-container-lowest peer-checked:font-semibold peer-checked:text-primary peer-checked:shadow-sm peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary-container">
+          <span className="block rounded-lg px-space-lg py-1.5 font-label-md text-label-md text-white/70 transition-all hover:text-white peer-checked:bg-white peer-checked:font-semibold peer-checked:text-primary peer-checked:shadow-md peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-white/70">
             Tout
           </span>
         </label>
@@ -100,11 +109,12 @@ export function SearchForm({ filters, sort, variant }: SearchFormProps) {
 
         <div className={cn("flex items-end gap-space-sm", full && "sm:col-span-2 lg:col-span-4 lg:justify-end")}>
           {full && (
-            <Link href="/annonces" className="inline-flex h-10 items-center px-space-md font-label-md text-label-md text-on-surface-variant hover:text-on-surface">
+            <Link href="/annonces" className="inline-flex h-10 items-center gap-1 px-space-md font-label-md text-label-md text-white/70 transition-colors hover:text-white">
+              <Icon name="restart_alt" className="text-[18px]" />
               Réinitialiser
             </Link>
           )}
-          <Button type="submit" size="md" className="min-w-0 flex-1 sm:flex-none">
+          <Button type="submit" variant="light" size="md" className="group min-w-0 flex-1 px-space-xl sm:flex-none">
             <Icon name="search" className="text-[20px]" />
             Rechercher
           </Button>

@@ -9,6 +9,7 @@ export const NOTIFICATION_ICONS: Record<CrmNotification["kind"], string> = {
   reminder: "alarm",
   lead_assigned: "assignment_ind",
   alert_sent: "notifications_active",
+  listing_match: "home_work",
 };
 
 /** A plain form, so it works without client JS: clicking marks the notification read and opens its page. */

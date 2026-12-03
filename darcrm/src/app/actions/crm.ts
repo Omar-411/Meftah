@@ -3,15 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAgencySettings, markNotificationRead, markNotificationsRead, saveAgencySettings } from "@/application/crm/admin";
-import { scheduleAppointment, setAppointmentStatus, updateAppointmentDetails } from "@/application/crm/appointments";
-import { createLead, logActivity, moveLeadStage, reassignLead, updateLeadCriteria } from "@/application/crm/leads";
+import { deleteAppointment, scheduleAppointment, setAppointmentStatus, updateAppointmentDetails } from "@/application/crm/appointments";
+import { createLead, findDuplicateLeads, logActivity, moveLeadStage, reassignLead, updateLeadSearch, type DuplicateLead } from "@/application/crm/leads";
+import { createTask } from "@/application/crm/tasks";
+import { describeCriteria, normalizeLeadSearch } from "@/domain/lead/criteria";
+import { addDays, toDateKey } from "@/domain/shared/format";
 import { deleteListing, listListingsToWatermark, replaceListingPhotos, saveListing, setListingState } from "@/application/crm/listings";
 import type { AgencySettings } from "@/domain/agency/agency";
 import { APPOINTMENT_KINDS, type AppointmentKind, type AppointmentStatus } from "@/domain/appointment/appointment";
 import type { ListingStatus, Visibility } from "@/domain/listing/catalog";
 import { needsWatermark, type Listing, type ListingPhoto } from "@/domain/listing/listing";
-import type { ActivityKind, LeadSource, LeadStage, SearchCriteria } from "@/domain/lead/lead";
-import { EMPTY_CRITERIA, STAGE_LABELS } from "@/domain/lead/lead";
+import type { ActivityKind, LeadSource, LeadStage } from "@/domain/lead/lead";
+import { STAGE_LABELS } from "@/domain/lead/lead";
 import { ok } from "@/domain/shared/result";
 import { getDeps } from "@/infrastructure/container";
 import { setFlash } from "@/infrastructure/flash";
@@ -56,33 +59,104 @@ export async function deleteListingAction(id: string): Promise<void> {
   redirect("/crm/biens");
 }
 
+/** Delete from the listings table: stays on the page (filters and page number kept) and reports through a toast. */
+export async function quickDeleteListingAction(id: string): Promise<FormState> {
+  const result = await run(async () => {
+    await deleteListing(getDeps(), await readSession(), id);
+    return ok(true);
+  });
+  if (result.ok) refreshEverything();
+  return stateFromResult(result, "Annonce supprimée.");
+}
+
+const MANUAL_SOURCES: readonly LeadSource[] = ["phone", "whatsapp", "referral", "portal", "manual"];
+const FOLLOW_UP_DAYS: Record<string, number> = { tomorrow: 1, in_3_days: 3, next_week: 7 };
+
+/** What the call sheet sends (as JSON in "payload"): contact, search, and what to do next. */
+interface CallSheetPayload {
+  readonly fullName?: unknown;
+  readonly phone?: unknown;
+  readonly email?: unknown;
+  readonly source?: unknown;
+  readonly message?: unknown;
+  readonly listingId?: unknown;
+  readonly search?: unknown;
+  readonly followUp?: unknown;
+  readonly sentListingRefs?: unknown;
+}
+
+const str = (value: unknown) => (typeof value === "string" ? value : "");
+
+/**
+ * Creates the prospect from the call sheet, then what the agent chose there: the call itself in the journal,
+ * the WhatsApp selection if one was sent, a callback task, or straight to planning a visit.
+ */
 export async function createLeadAction(_previous: FormState, data: FormData): Promise<FormState> {
-  const listingId = text(data, "listingId");
-  const criteria: SearchCriteria = {
-    ...EMPTY_CRITERIA,
-    transaction: text(data, "transaction") === "rent" ? "rent" : "sale",
-    budgetMax: optionalNumber(data, "budgetMax"),
-  };
-  const result = await run(async () =>
-    createLead(
-      getDeps(),
-      await readSession(),
+  let payload: CallSheetPayload;
+  try {
+    payload = JSON.parse(text(data, "payload")) as CallSheetPayload;
+  } catch {
+    return { status: "error", message: "Le formulaire est invalide, rechargez la page." };
+  }
+  const search = normalizeLeadSearch(payload.search);
+  const source = MANUAL_SOURCES.find((value) => value === payload.source) ?? "phone";
+  const followUp = str(payload.followUp);
+  const sentRefs = Array.isArray(payload.sentListingRefs) ? payload.sentListingRefs.filter((ref): ref is string => typeof ref === "string").slice(0, 20) : [];
+  const now = new Date();
+
+  const result = await run(async () => {
+    const deps = getDeps();
+    const session = await readSession();
+    const created = await createLead(
+      deps,
+      session,
       {
-        fullName: text(data, "fullName"),
-        phone: text(data, "phone"),
-        email: text(data, "email"),
-        source: text(data, "source") as LeadSource,
-        message: text(data, "message"),
-        listingId: listingId || null,
-        criteria,
+        fullName: str(payload.fullName),
+        phone: str(payload.phone),
+        email: str(payload.email),
+        source,
+        message: str(payload.message),
+        listingId: str(payload.listingId) || null,
+        criteria: search.criteria,
+        timeline: search.timeline,
+        financing: search.financing,
+        matchAlerts: search.matchAlerts,
       },
-      new Date(),
-    ),
-  );
+      now,
+    );
+    if (!created.ok) return created;
+    const lead = created.value;
+    if (source === "phone") await logActivity(deps, session, lead.id, "call", `Premier appel. Recherche : ${describeCriteria(search.criteria)}.`, now);
+    if (sentRefs.length > 0) await logActivity(deps, session, lead.id, "whatsapp", `Sélection envoyée sur WhatsApp : ${sentRefs.join(", ")}.`, now);
+    const days = FOLLOW_UP_DAYS[followUp];
+    if (days) await createTask(deps, session, { leadId: lead.id, title: `Rappeler ${lead.fullName}`, dueDate: toDateKey(addDays(now, days)) }, now);
+    return created;
+  });
   if (!result.ok) return stateFromResult(result, "");
   refreshEverything();
-  await setFlash("success", "Prospect créé.");
-  redirect(`/crm/prospects/${result.value.id}`);
+  const lead = result.value;
+  if (followUp === "visit") {
+    await setFlash("success", "Prospect créé. Planifiez la visite.");
+    const listingId = str(payload.listingId);
+    redirect(`/crm/rendez-vous?prospect=${lead.id}${listingId ? `&bien=${encodeURIComponent(listingId)}` : ""}#nouveau`);
+  }
+  await setFlash("success", FOLLOW_UP_DAYS[followUp] ? "Prospect créé, rappel ajouté à vos tâches." : "Prospect créé.");
+  redirect(`/crm/prospects/${lead.id}`);
+}
+
+/** Checked while the agent types the phone number on the call sheet. */
+export async function findDuplicateLeadsAction(phone: string): Promise<DuplicateLead[]> {
+  const result = await run(async () => ok(await findDuplicateLeads(getDeps(), await readSession(), phone)));
+  return result.ok ? result.value : [];
+}
+
+/** The agent sent a selection of listings on WhatsApp from the prospect page: keep a trace in the journal. */
+export async function logSelectionSentAction(leadId: string, refs: readonly string[]): Promise<FormState> {
+  const clean = refs.filter((ref) => typeof ref === "string").slice(0, 20);
+  if (clean.length === 0) return { status: "idle" };
+  const result = await run(async () => logActivity(getDeps(), await readSession(), leadId, "whatsapp", `Sélection envoyée sur WhatsApp : ${clean.join(", ")}.`, new Date()));
+  if (result.ok) refreshEverything();
+  return stateFromResult(result, "Envoi noté dans le journal.");
 }
 
 export async function moveLeadStageAction(leadId: string, stage: LeadStage, _previous: FormState, data: FormData): Promise<FormState> {
@@ -126,19 +200,16 @@ export async function reassignLeadAction(leadId: string, data: FormData): Promis
   return stateFromResult(result, "Prospect réassigné. L'agent a été prévenu.");
 }
 
-export async function updateCriteriaAction(leadId: string, _previous: FormState, data: FormData): Promise<FormState> {
-  const criteria: SearchCriteria = {
-    transaction: text(data, "transaction") === "rent" ? "rent" : "sale",
-    propertyTypes: data.getAll("propertyTypes").filter((value): value is string => typeof value === "string") as SearchCriteria["propertyTypes"],
-    cityIds: data.getAll("cityIds").filter((value): value is string => typeof value === "string"),
-    budgetMin: optionalNumber(data, "budgetMin"),
-    budgetMax: optionalNumber(data, "budgetMax"),
-    minRooms: optionalNumber(data, "minRooms"),
-    minArea: optionalNumber(data, "minArea"),
-  };
-  const result = await run(async () => updateLeadCriteria(getDeps(), await readSession(), leadId, criteria, new Date()));
+export async function updateLeadSearchAction(leadId: string, _previous: FormState, data: FormData): Promise<FormState> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text(data, "payload"));
+  } catch {
+    return { status: "error", message: "Le formulaire est invalide, rechargez la page." };
+  }
+  const result = await run(async () => updateLeadSearch(getDeps(), await readSession(), leadId, normalizeLeadSearch(raw), new Date()));
   if (result.ok) refreshEverything();
-  return stateFromResult(result, "Critères enregistrés.");
+  return stateFromResult(result, "Recherche enregistrée.");
 }
 
 const appointmentKind = (data: FormData): AppointmentKind => {
@@ -191,6 +262,18 @@ export async function setAppointmentStatusAction(id: string, status: Appointment
   });
   if (result.ok) refreshEverything();
   return stateFromResult(result, status === "done" ? "Rendez-vous effectué. Une relance est prévue demain dans vos tâches." : status === "cancelled" ? "Rendez-vous annulé." : "Rendez-vous replanifié.");
+}
+
+/** Deletes the appointment and goes back to the calendar (`backTo`), which the deleted page can no longer show. */
+export async function deleteAppointmentAction(id: string, backTo: string): Promise<FormState> {
+  const result = await run(async () => {
+    await deleteAppointment(getDeps(), await readSession(), id);
+    return ok(true);
+  });
+  if (!result.ok) return stateFromResult(result, "");
+  refreshEverything();
+  await setFlash("success", "Rendez-vous supprimé.");
+  redirect(backTo.startsWith("/crm/") ? backTo : "/crm/rendez-vous");
 }
 
 export async function saveSettingsAction(_previous: FormState, data: FormData): Promise<FormState> {

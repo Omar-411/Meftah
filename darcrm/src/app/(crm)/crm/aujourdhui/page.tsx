@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Panel } from "@/components/ui/panel";
+import { AgendaCard } from "../_lib/agenda-card";
 import { loadOrRedirect, requireStaffPage } from "../_lib/guard";
 
 export const metadata: Metadata = { title: "Aujourd'hui" };
@@ -26,6 +27,7 @@ export default async function TodayPage() {
       <PageHeader
         title={`Bonjour ${session.displayName.split(" ")[0]}`}
         subtitle={`${formatLongDateFr(now)} · ${view.pendingCount === 0 ? "rien en attente" : `${pluralize(view.pendingCount, "chose")} à traiter`}`}
+        actions={<AgendaCard session={session} now={now} />}
       />
 
       <div className="grid gap-space-lg lg:grid-cols-[1.2fr_1fr]">
@@ -56,7 +58,7 @@ export default async function TodayPage() {
             )}
           </Panel>
 
-          <Panel icon="event" title={`Visites du jour (${view.visits.length})`} trailing={<Link href="/crm/rendez-vous" className="font-label-md text-label-md text-primary hover:underline">Agenda</Link>}>
+          <Panel icon="event" title={`Visites du jour (${view.visits.length})`} trailing={<Link href="/crm/rendez-vous" className="font-label-md text-label-md text-action hover:underline">Agenda</Link>}>
             {view.visits.length === 0 ? (
               <p className="font-body-md text-body-md text-on-surface-variant">Pas de visite aujourd'hui.</p>
             ) : (

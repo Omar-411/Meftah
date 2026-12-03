@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { LeadCard as LeadCardData } from "@/application/crm/leads";
-import { SOURCE_ICONS, SOURCE_LABELS, isOpenStage } from "@/domain/lead/lead";
+import { SOURCE_ICONS, SOURCE_LABELS, isOpenStage, leadTemperature } from "@/domain/lead/lead";
+import { TemperatureBadge } from "./badges";
 import { formatRelativeFr } from "@/domain/shared/format";
 import { Icon } from "@/components/ui/icon";
 import { StageQuickSelect } from "./stage-quick-select";
@@ -15,7 +16,10 @@ export function LeadCard({ data: { lead, listing, agentName }, now, showAgent }:
   return (
     <article className="rounded-lg bg-surface-container-lowest p-space-md shadow-sm">
       <Link href={`/crm/prospects/${lead.id}`} className="block">
-        <p className="font-label-md text-label-md font-semibold text-on-surface hover:underline">{lead.fullName}</p>
+        <p className="flex items-start justify-between gap-space-xs">
+          <span className="font-label-md text-label-md font-semibold text-on-surface hover:underline">{lead.fullName}</span>
+          <TemperatureBadge temperature={leadTemperature(lead)} className="shrink-0 px-1.5" />
+        </p>
         <p className="mt-0.5 truncate font-body-sm text-body-sm text-on-surface-variant">{listing ? `${listing.ref} · ${listing.title}` : lead.message || "Recherche générale"}</p>
       </Link>
       <p className="mt-space-sm flex flex-wrap items-center gap-x-space-sm gap-y-0.5 font-label-sm text-label-sm text-outline">

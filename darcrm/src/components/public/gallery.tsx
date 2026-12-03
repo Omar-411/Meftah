@@ -22,11 +22,19 @@ export function Gallery({ photos, title }: { photos: readonly ListingPhoto[]; ti
   }
 
   const step = (delta: number) => setIndex((value) => (value + delta + photos.length) % photos.length);
+  const openAt = (photoIndex: number) => {
+    setIndex(photoIndex);
+    setFullscreen(true);
+  };
+  // Desktop: a mosaic (main photo + up to 4 more) instead of the single-photo carousel.
+  const mosaic = photos.length > 1;
   const arrow = "absolute top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-surface-container-lowest/90 text-on-surface shadow-sm hover:bg-surface-container-lowest";
 
   return (
     <div>
-      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-surface-container-high shadow-xl ring-1 ring-white/10 lg:aspect-[8/3]">
+      {mosaic && <Mosaic photos={photos} title={title} onOpen={openAt} />}
+
+      <div className={cn("relative aspect-[16/10] overflow-hidden rounded-2xl bg-surface-container-high shadow-xl ring-1 ring-white/10 lg:aspect-[8/3]", mosaic && "lg:hidden")}>
         <button type="button" aria-label="Voir la photo en plein écran" onClick={() => setFullscreen(true)} className="absolute inset-0 cursor-zoom-in">
           <Image src={sizedPhoto(current.url, 1600)} alt={current.alt || title} fill priority sizes="(min-width: 1248px) 1200px, 100vw" className="object-cover" />
         </button>
@@ -55,7 +63,7 @@ export function Gallery({ photos, title }: { photos: readonly ListingPhoto[]; ti
       </div>
 
       {photos.length > 1 && (
-        <ul className="mt-space-sm flex gap-space-sm overflow-x-auto pb-1">
+        <ul className="mt-space-sm flex gap-space-sm overflow-x-auto pb-1 lg:hidden">
           {photos.map((photo, photoIndex) => (
             <li key={photo.id} className="shrink-0">
               <button
@@ -73,6 +81,61 @@ export function Gallery({ photos, title }: { photos: readonly ListingPhoto[]; ti
       )}
 
       {fullscreen && <Lightbox photos={photos} title={title} index={index} onIndex={setIndex} onClose={() => setFullscreen(false)} />}
+    </div>
+  );
+}
+
+/** Where the photos after the main one go in the right half of the mosaic, by how many there are. */
+const SIDE_TILES: Record<number, readonly string[]> = {
+  1: ["col-span-2 row-span-2"],
+  2: ["col-span-2", "col-span-2"],
+  3: ["col-span-2", "", ""],
+  4: ["", "", "", ""],
+};
+
+function Mosaic({ photos, title, onOpen }: { photos: readonly ListingPhoto[]; title: string; onOpen: (index: number) => void }) {
+  const side = photos.slice(1, 5);
+  const layout = SIDE_TILES[side.length] ?? SIDE_TILES[4]!;
+  const hidden = photos.length - 1 - side.length;
+  const tile = "group relative overflow-hidden bg-surface-container-high focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-white/80";
+  const zoom = "object-cover transition duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100";
+
+  return (
+    <div className="relative hidden h-[480px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-2xl shadow-xl ring-1 ring-white/10 lg:grid">
+      <button type="button" aria-label="Voir la photo 1 en plein écran" onClick={() => onOpen(0)} className={cn(tile, "col-span-2 row-span-2 cursor-zoom-in")}>
+        <Image src={sizedPhoto(photos[0]!.url, 1400)} alt={photos[0]!.alt || title} fill priority sizes="600px" className={zoom} />
+        <span className="pointer-events-none absolute inset-0 bg-black/0 transition group-hover:bg-black/10" />
+      </button>
+      {side.map((photo, sideIndex) => {
+        const photoIndex = sideIndex + 1;
+        const last = sideIndex === side.length - 1 && hidden > 0;
+        return (
+          <button
+            key={photo.id}
+            type="button"
+            aria-label={last ? `Voir les ${photos.length} photos` : `Voir la photo ${photoIndex + 1} en plein écran`}
+            onClick={() => onOpen(photoIndex)}
+            className={cn(tile, "cursor-zoom-in", layout[sideIndex])}
+          >
+            <Image src={sizedPhoto(photo.url, 800)} alt={photo.alt || ""} fill sizes="300px" className={zoom} />
+            <span className={cn("pointer-events-none absolute inset-0 transition", last ? "bg-primary/55 group-hover:bg-primary/65" : "bg-black/0 group-hover:bg-black/10")} />
+            {last && (
+              <span className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-white">
+                <span className="text-[30px] font-semibold leading-none">+{hidden}</span>
+                <span className="mt-1 font-label-md text-label-md">photos</span>
+              </span>
+            )}
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        onClick={() => onOpen(0)}
+        className="absolute bottom-space-md right-space-md inline-flex items-center gap-2 rounded-full bg-surface-container-lowest/95 px-4 py-2 font-label-md text-label-md font-semibold text-on-surface shadow-lg backdrop-blur transition hover:bg-surface-container-lowest"
+      >
+        <Icon name="photo_library" className="text-[18px]" />
+        Voir les {photos.length} photos
+      </button>
     </div>
   );
 }

@@ -6,10 +6,11 @@ import { formatAmount } from "@/domain/shared/format";
 import { cn } from "@/lib/cn";
 import { announce } from "@/lib/toast";
 import { Icon } from "./icon";
+import { Dropdown, type DropdownProps } from "./dropdown";
 
 export const inputClass =
   "w-full h-10 px-space-md bg-surface-container-lowest rounded-lg text-on-surface font-body-md text-body-md placeholder:text-outline " +
-  "border border-outline-variant shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)] hover:border-outline focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all " +
+  "border border-outline-variant shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)] hover:border-action-line focus:outline-none focus:border-action focus:ring-2 focus:ring-action/20 transition-all " +
   "aria-[invalid=true]:border-error aria-[invalid=true]:bg-error-container/30";
 
 interface FieldProps {
@@ -58,14 +59,12 @@ export function Textarea({ className, error, ...props }: ComponentProps<"textare
   );
 }
 
-export function SelectInput({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+/** Same props and <option> children as a native <select>, rendered as the app's custom dropdown. */
+export function SelectInput({ className, children, ...props }: Omit<SelectHTMLAttributes<HTMLSelectElement>, "multiple" | "size"> & Pick<DropdownProps, "density" | "searchable">) {
   return (
-    <div className="relative min-w-0">
-      <select className={cn(inputClass, "min-w-0 cursor-pointer appearance-none truncate pr-8", className)} {...props}>
-        {children}
-      </select>
-      <Icon name="expand_more" className="pointer-events-none absolute right-3 top-2.5 text-[20px] text-outline" />
-    </div>
+    <Dropdown fieldClassName={className} {...props}>
+      {children}
+    </Dropdown>
   );
 }
 
@@ -108,7 +107,7 @@ interface StepperProps {
 
 export function Stepper({ id, value, min = 0, max = 20, format, onChange }: StepperProps) {
   const stepButton =
-    "flex h-8 w-8 items-center justify-center rounded bg-surface-container-lowest font-headline-sm text-headline-sm font-bold text-on-surface transition-colors hover:bg-surface-container disabled:opacity-40";
+    "flex h-8 w-8 items-center justify-center rounded-md bg-surface-container-lowest font-headline-sm text-headline-sm font-bold text-action shadow-sm ring-1 ring-action-line/60 transition-colors hover:bg-action-soft disabled:text-outline disabled:opacity-40 disabled:ring-outline-variant";
   return (
     <div className="flex h-10 items-center rounded-lg border border-outline-variant bg-surface-container-low px-space-xs">
       <button type="button" aria-label="Diminuer" className={stepButton} disabled={value <= min} onClick={() => onChange(value - 1)}>
@@ -151,10 +150,10 @@ export function Segmented<T extends string>({ label, value, options, onChange, f
             onClick={() => onChange(option.value)}
             className={cn(
               "flex items-center justify-center gap-1 rounded-md px-space-md py-1.5 font-label-md text-label-md transition-all",
-              active ? "bg-surface-container-lowest font-semibold text-primary shadow-sm ring-1 ring-outline-variant/70" : "text-on-surface-variant hover:text-on-surface",
+              active ? "bg-action font-semibold text-white shadow-[0_4px_10px_-4px_rgba(36,87,166,0.7)]" : "text-on-surface-variant hover:bg-action-soft hover:text-action",
             )}
           >
-            {active && option.dotClassName && <span className={cn("h-1.5 w-1.5 rounded-full", option.dotClassName)} />}
+            {active && option.dotClassName && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
             {option.label}
           </button>
         );

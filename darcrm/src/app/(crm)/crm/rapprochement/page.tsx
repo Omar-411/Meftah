@@ -47,7 +47,7 @@ export default async function MatchingPage({ searchParams }: { searchParams: Sea
           {overview.byLead.map(({ lead, matches }) => (
             <li key={lead.id} className="card p-space-md">
               <div className="mb-space-sm flex flex-wrap items-baseline justify-between gap-space-sm">
-                <Link href={`/crm/prospects/${lead.id}`} className="font-headline-sm text-headline-sm text-primary hover:underline">{lead.fullName}</Link>
+                <Link href={`/crm/prospects/${lead.id}`} className="font-headline-sm text-headline-sm text-action hover:underline">{lead.fullName}</Link>
                 <span className="font-label-sm text-label-sm text-on-surface-variant">{SOURCE_LABELS[lead.source]} · {pluralize(matches.length, "bien suggéré", "biens suggérés")}</span>
               </div>
               <ul className="grid gap-space-sm md:grid-cols-2 lg:grid-cols-3">

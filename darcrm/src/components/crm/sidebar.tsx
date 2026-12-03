@@ -36,18 +36,19 @@ export function SidebarContent({ agencyName, displayName, role, avatarUrl, reque
   );
 
   return (
-    <div className="flex h-full flex-col bg-surface-container-lowest">
+    // Navy panel (the logo's blues) with slate-gray text; the current page is a light-gray pill.
+    <div className="flex h-full flex-col bg-gradient-to-b from-primary to-[#132f57] text-slate-300">
       <Link
         href="/crm"
         onClick={onNavigate}
         title={collapsed ? agencyName : undefined}
-        className={cn("flex h-16 items-center gap-2.5 border-b border-outline-variant/30", collapsed ? "justify-center" : "px-space-lg")}
+        className={cn("flex h-16 shrink-0 items-center gap-2.5 border-b border-white/10", collapsed ? "justify-center" : "px-space-lg")}
       >
-        <BrandMark name={agencyName} />
-        {!collapsed && <span className="truncate font-display text-[16px] font-semibold tracking-tight text-primary">{agencyName}</span>}
+        <BrandMark name={agencyName} onDark />
+        {!collapsed && <span className="truncate font-display text-[16px] font-semibold tracking-tight text-white">{agencyName}</span>}
       </Link>
 
-      <nav aria-label="Navigation CRM" className="flex-1 space-y-1 overflow-y-auto px-space-sm py-space-md">
+      <nav aria-label="Navigation CRM" className="sidebar-scroll min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-space-sm py-space-md">
         {navFor(role).map((item) => {
           const active = isNavActive(item.href, pathname);
           return (
@@ -61,14 +62,14 @@ export function SidebarContent({ agencyName, displayName, role, avatarUrl, reque
               className={cn(
                 row,
                 active
-                  ? "bg-primary-container text-on-primary shadow-sm"
-                  : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface",
+                  ? "bg-slate-100 text-primary shadow-sm shadow-black/20"
+                  : "text-slate-300 hover:bg-white/10 hover:text-white",
               )}
             >
               <span className="relative flex">
                 <Icon name={item.icon} className={cn("text-[22px]", active && "[font-variation-settings:'FILL'_1]")} />
                 {collapsed && (badges[item.href] ?? 0) > 0 && (
-                  <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-error ring-2 ring-surface-container-lowest" />
+                  <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-error ring-2 ring-primary" />
                 )}
               </span>
               {!collapsed && item.label}
@@ -76,7 +77,7 @@ export function SidebarContent({ agencyName, displayName, role, avatarUrl, reque
                 <span
                   className={cn(
                     "ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold",
-                    active ? "bg-on-primary text-primary" : "bg-error text-on-error",
+                    active ? "bg-primary text-white" : "bg-error text-on-error",
                   )}
                 >
                   {badges[item.href]}
@@ -87,13 +88,13 @@ export function SidebarContent({ agencyName, displayName, role, avatarUrl, reque
         })}
       </nav>
 
-      <div className="space-y-1 border-t border-outline-variant/30 p-space-sm">
+      <div className="space-y-1 border-t border-white/10 bg-black/15 p-space-sm">
         <Link
           href="/"
           onClick={onNavigate}
           aria-label={collapsed ? "Voir le site public" : undefined}
           title={collapsed ? "Voir le site public" : undefined}
-          className={cn(row, "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface")}
+          className={cn(row, "text-slate-400 hover:bg-white/10 hover:text-white")}
         >
           <Icon name="open_in_new" className="text-[20px]" />
           {!collapsed && "Voir le site public"}
@@ -104,7 +105,7 @@ export function SidebarContent({ agencyName, displayName, role, avatarUrl, reque
           aria-label="Mon profil"
           title={collapsed ? displayName : undefined}
           className={cn(
-            "flex items-center rounded-xl transition-colors hover:bg-surface-container-low",
+            "flex items-center rounded-xl transition-colors hover:bg-white/10",
             collapsed ? "mx-auto h-11 w-11 justify-center" : "gap-space-sm px-space-sm py-1.5",
           )}
         >
@@ -112,10 +113,10 @@ export function SidebarContent({ agencyName, displayName, role, avatarUrl, reque
           {!collapsed && (
             <>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-label-md text-label-md font-semibold text-on-surface">{displayName}</span>
-                <span className="block font-label-sm text-label-sm text-on-surface-variant">{ROLE_LABELS[role]}</span>
+                <span className="block truncate font-label-md text-label-md font-semibold text-white">{displayName}</span>
+                <span className="block font-label-sm text-label-sm text-slate-400">{ROLE_LABELS[role]}</span>
               </span>
-              <Icon name="chevron_right" className="text-[20px] text-outline" />
+              <Icon name="chevron_right" className="text-[20px] text-slate-500" />
             </>
           )}
         </Link>

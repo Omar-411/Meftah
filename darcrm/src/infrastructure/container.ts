@@ -7,6 +7,7 @@ import {
   HttpAgentRepository,
   HttpAlertGateway,
   HttpAppointmentRepository,
+  HttpAuditLogRepository,
   HttpAuthGateway,
   HttpDealRepository,
   HttpInquiryGateway,
@@ -26,6 +27,7 @@ import {
   MockAgentRepository,
   MockAlertGateway,
   MockAppointmentRepository,
+  MockAuditLogRepository,
   MockAuthGateway,
   MockDealRepository,
   MockInquiryGateway,
@@ -57,6 +59,7 @@ function createMockDeps(): Deps {
     templates: new MockTemplateRepository(),
     inquiries: new MockInquiryGateway(),
     alerts: new MockAlertGateway(),
+    audit: new MockAuditLogRepository(),
   };
 }
 
@@ -79,6 +82,7 @@ function createHttpDeps(baseUrl: string): Deps {
     templates: new HttpTemplateRepository(http),
     inquiries: new HttpInquiryGateway(http),
     alerts: new HttpAlertGateway(),
+    audit: new HttpAuditLogRepository(http),
   };
 }
 

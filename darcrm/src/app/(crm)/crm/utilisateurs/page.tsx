@@ -95,7 +95,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           <Icon name="person_search" className="text-[40px] text-outline" />
           <p className="font-body-md text-body-md text-on-surface-variant">Aucun membre ne correspond à cette recherche.</p>
           {(query || filter !== "all") && (
-            <Link href="/crm/utilisateurs" className="font-label-md text-label-md text-primary hover:underline">
+            <Link href="/crm/utilisateurs" className="font-label-md text-label-md text-action hover:underline">
               Effacer les filtres
             </Link>
           )}

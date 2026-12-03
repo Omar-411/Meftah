@@ -25,14 +25,14 @@ import { loadOrRedirect, requireStaffPage } from "../_lib/guard";
 
 export const metadata: Metadata = { title: "Rendez-vous" };
 
-type SearchParams = Promise<{ vue?: string; mois?: string; semaine?: string; prospect?: string }>;
+type SearchParams = Promise<{ vue?: string; mois?: string; semaine?: string; prospect?: string; bien?: string }>;
 
 const MONTH_LABEL = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
 const DAY_MONTH = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
 
 export default async function AgendaPage({ searchParams }: { searchParams: SearchParams }) {
   const session = await requireStaffPage("/crm/rendez-vous");
-  const { vue, mois, semaine, prospect } = await searchParams;
+  const { vue, mois, semaine, prospect, bien } = await searchParams;
   const now = new Date();
   const today = startOfDay(now);
   const view = vue === "semaine" ? "week" : "month";
@@ -111,6 +111,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
             leadOptions={agenda.leadOptions}
             listingOptions={agenda.listingOptions}
             defaultLeadId={prospect ?? ""}
+            defaultListingId={bien ?? ""}
             defaultDate={toDateKey(now)}
             todayKey={toDateKey(now)}
           />
