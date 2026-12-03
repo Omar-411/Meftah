@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { ListingPhoto } from "@/domain/listing/listing";
 import { cn } from "@/lib/cn";
 import { sizedPhoto } from "@/lib/photo-url";
@@ -9,6 +10,7 @@ import { Icon } from "@/components/ui/icon";
 
 export function Gallery({ photos, title }: { photos: readonly ListingPhoto[]; title: string }) {
   const [index, setIndex] = useState(0);
+  const [fullscreen, setFullscreen] = useState(false);
   const current = photos[index];
 
   if (!current) {
@@ -25,7 +27,18 @@ export function Gallery({ photos, title }: { photos: readonly ListingPhoto[]; ti
   return (
     <div>
       <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-surface-container-high shadow-xl ring-1 ring-white/10 lg:aspect-[8/3]">
-        <Image src={sizedPhoto(current.url, 1600)} alt={current.alt || title} fill priority sizes="(min-width: 1248px) 1200px, 100vw" className="object-cover" />
+        <button type="button" aria-label="Voir la photo en plein écran" onClick={() => setFullscreen(true)} className="absolute inset-0 cursor-zoom-in">
+          <Image src={sizedPhoto(current.url, 1600)} alt={current.alt || title} fill priority sizes="(min-width: 1248px) 1200px, 100vw" className="object-cover" />
+        </button>
+        <button
+          type="button"
+          aria-label="Plein écran"
+          title="Plein écran"
+          onClick={() => setFullscreen(true)}
+          className="absolute right-space-sm top-space-sm flex h-10 w-10 items-center justify-center rounded-full bg-surface-container-lowest/90 text-on-surface shadow-sm hover:bg-surface-container-lowest"
+        >
+          <Icon name="fullscreen" className="text-[22px]" />
+        </button>
         {photos.length > 1 && (
           <>
             <button type="button" aria-label="Photo précédente" className={cn(arrow, "left-space-sm")} onClick={() => step(-1)}>
@@ -58,6 +71,104 @@ export function Gallery({ photos, title }: { photos: readonly ListingPhoto[]; ti
           ))}
         </ul>
       )}
+
+      {fullscreen && <Lightbox photos={photos} title={title} index={index} onIndex={setIndex} onClose={() => setFullscreen(false)} />}
     </div>
+  );
+}
+
+interface LightboxProps {
+  photos: readonly ListingPhoto[];
+  title: string;
+  index: number;
+  onIndex: (index: number) => void;
+  onClose: () => void;
+}
+
+/** Whole photo (no cropping) over a dark backdrop. Keys: ← → to browse, Échap to close; swipe on touch screens. */
+function Lightbox({ photos, title, index, onIndex, onClose }: LightboxProps) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const touchStart = useRef<number | null>(null);
+  const current = photos[index]!;
+  const many = photos.length > 1;
+  const step = (delta: number) => onIndex((index + delta + photos.length) % photos.length);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+      else if (event.key === "ArrowLeft" && many) onIndex((index - 1 + photos.length) % photos.length);
+      else if (event.key === "ArrowRight" && many) onIndex((index + 1) % photos.length);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [index, many, photos.length, onIndex, onClose]);
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
+    };
+  }, []);
+
+  const control = "flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur hover:bg-white/20";
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Photos : ${title}`}
+      className="fixed inset-0 z-50 flex flex-col bg-black/95"
+      onTouchStart={(event) => (touchStart.current = event.touches[0]?.clientX ?? null)}
+      onTouchEnd={(event) => {
+        const start = touchStart.current;
+        const end = event.changedTouches[0]?.clientX;
+        touchStart.current = null;
+        if (many && start !== null && end !== undefined && Math.abs(end - start) > 50) step(end < start ? 1 : -1);
+      }}
+    >
+      <div className="flex items-center justify-between p-space-sm">
+        <span className="px-2 font-label-md text-label-md text-white/80">{many ? `${index + 1} / ${photos.length}` : ""}</span>
+        <button ref={closeRef} type="button" aria-label="Fermer" onClick={onClose} className={control}>
+          <Icon name="close" className="text-[24px]" />
+        </button>
+      </div>
+
+      <div className="relative min-h-0 flex-1" onClick={(event) => event.target === event.currentTarget && onClose()}>
+        <Image src={sizedPhoto(current.url, 2400)} alt={current.alt || title} fill sizes="100vw" className="pointer-events-none select-none object-contain" />
+        {many && (
+          <>
+            <button type="button" aria-label="Photo précédente" onClick={() => step(-1)} className={cn(control, "absolute left-space-sm top-1/2 -translate-y-1/2")}>
+              <Icon name="chevron_left" className="text-[28px]" />
+            </button>
+            <button type="button" aria-label="Photo suivante" onClick={() => step(1)} className={cn(control, "absolute right-space-sm top-1/2 -translate-y-1/2")}>
+              <Icon name="chevron_right" className="text-[28px]" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {many && (
+        <ul className="flex justify-center gap-space-sm overflow-x-auto p-space-sm">
+          {photos.map((photo, photoIndex) => (
+            <li key={photo.id} className="shrink-0">
+              <button
+                type="button"
+                aria-label={`Voir la photo ${photoIndex + 1}`}
+                aria-current={photoIndex === index}
+                onClick={() => onIndex(photoIndex)}
+                className={cn("relative block h-14 w-20 overflow-hidden rounded-md ring-2 transition", photoIndex === index ? "ring-white" : "ring-transparent opacity-50 hover:opacity-100")}
+              >
+                <Image src={sizedPhoto(photo.url, 200)} alt="" fill sizes="80px" className="object-cover" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>,
+    document.body,
   );
 }

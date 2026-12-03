@@ -8,7 +8,8 @@ export function SiteFooter({ agency }: { agency: AgencySettings }) {
     <footer className="mt-space-xl bg-primary text-on-primary">
       <div className="mx-auto grid max-w-[1200px] gap-space-lg px-space-md py-space-xl md:grid-cols-[1.4fr_1fr_1fr] lg:px-gutter-desktop">
         <div>
-          <p className="font-display text-[20px] font-semibold">{agency.name}</p>
+          {/* eslint-disable-next-line @next/next/no-img-element -- static brand asset */}
+          <img src="/brand/logo-white.png" alt={agency.name} width={96} height={119} className="h-28 w-auto" />
           <p className="mt-1 max-w-sm font-body-md text-body-md text-on-primary/70">{agency.tagline}</p>
         </div>
 

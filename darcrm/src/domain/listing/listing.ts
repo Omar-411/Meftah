@@ -6,6 +6,8 @@ export interface ListingPhoto {
   readonly fileName: string;
   readonly url: string;
   readonly alt: string;
+  /** The agency logo is already stamped in the pixels (set by the CRM photo picker), so it is never added twice. */
+  readonly watermarked?: boolean;
 }
 
 /** Agency-only data. Never leaves the CRM: see toPublicListing. */
@@ -58,6 +60,16 @@ export interface Listing {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly publishedAt: string | null;
+}
+
+/** Stand-in pictures from the Excel import (stock photos, not the property): the agency logo never goes on them. */
+export function isIllustrationPhoto(photo: ListingPhoto): boolean {
+  return /photo d'illustration/i.test(photo.alt);
+}
+
+/** A real photo of the property that does not carry the agency logo yet. */
+export function needsWatermark(photo: ListingPhoto): boolean {
+  return !photo.watermarked && !isIllustrationPhoto(photo);
 }
 
 export const AD_TITLE_MAX_LENGTH = 100;

@@ -4,6 +4,7 @@ import { listTemplates } from "@/application/crm/templates";
 import { getDeps } from "@/infrastructure/container";
 import { PageHeader } from "@/components/crm/page-header";
 import { TemplateEditor } from "@/components/crm/template-editor";
+import { BulkWatermark } from "@/components/crm/bulk-watermark";
 import { SectionCard } from "@/components/ui/form";
 import { SettingsForm } from "@/components/crm/settings-form";
 import { loadOrRedirect, requireAdminPage } from "../_lib/guard";
@@ -21,6 +22,11 @@ export default async function SettingsPage() {
       <div className="mt-space-lg max-w-3xl">
         <SectionCard icon="chat" title="Modèles de messages WhatsApp" subtitle="Proposés aux agents sur chaque fiche prospect. Les variables entre accolades sont remplacées automatiquement.">
           <TemplateEditor templates={templates} />
+        </SectionCard>
+      </div>
+      <div className="mt-space-lg max-w-3xl">
+        <SectionCard icon="branding_watermark" title="Logo sur les photos" subtitle="Les nouvelles photos reçoivent le logo automatiquement. Cet outil l'ajoute aux photos existantes.">
+          <BulkWatermark />
         </SectionCard>
       </div>
     </>

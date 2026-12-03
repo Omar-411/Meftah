@@ -5,11 +5,11 @@ import { redirect } from "next/navigation";
 import { getAgencySettings, markNotificationRead, markNotificationsRead, saveAgencySettings } from "@/application/crm/admin";
 import { scheduleAppointment, setAppointmentStatus, updateAppointmentDetails } from "@/application/crm/appointments";
 import { createLead, logActivity, moveLeadStage, reassignLead, updateLeadCriteria } from "@/application/crm/leads";
-import { deleteListing, saveListing, setListingState } from "@/application/crm/listings";
+import { deleteListing, listListingsToWatermark, replaceListingPhotos, saveListing, setListingState } from "@/application/crm/listings";
 import type { AgencySettings } from "@/domain/agency/agency";
 import { APPOINTMENT_KINDS, type AppointmentKind, type AppointmentStatus } from "@/domain/appointment/appointment";
 import type { ListingStatus, Visibility } from "@/domain/listing/catalog";
-import type { Listing } from "@/domain/listing/listing";
+import { needsWatermark, type Listing, type ListingPhoto } from "@/domain/listing/listing";
 import type { ActivityKind, LeadSource, LeadStage, SearchCriteria } from "@/domain/lead/lead";
 import { EMPTY_CRITERIA, STAGE_LABELS } from "@/domain/lead/lead";
 import { ok } from "@/domain/shared/result";
@@ -240,4 +240,35 @@ export async function setRequestStateAction(leadId: string, state: "handled" | "
   if (result.ok) refreshEverything();
   const done = { handled: "Demande marquée comme traitée.", archived: "Demande archivée.", todo: "Demande remise à traiter." } as const;
   return stateFromResult(result, done[state]);
+}
+
+/** What the bulk logo tool needs per listing: only the photos still missing the logo. */
+export interface WatermarkTarget {
+  readonly id: string;
+  readonly ref: string;
+  readonly title: string;
+  readonly photos: readonly ListingPhoto[];
+}
+
+export async function listWatermarkTargetsAction(): Promise<{ ok: true; targets: WatermarkTarget[] } | { ok: false; message: string }> {
+  const result = await run(async () => ok(await listListingsToWatermark(getDeps(), await readSession())));
+  if (!result.ok) return { ok: false, message: result.error };
+  return {
+    ok: true,
+    targets: result.value.map((listing) => ({ id: listing.id, ref: listing.ref, title: listing.title, photos: listing.photos.filter(needsWatermark) })),
+  };
+}
+
+/** Saves one batch of logo-stamped photos (old photo id → new photo) on a listing. */
+export async function replaceListingPhotosAction(id: string, replacements: Record<string, ListingPhoto>): Promise<{ ok: true } | { ok: false; message: string }> {
+  const result = await run(async () => replaceListingPhotos(getDeps(), await readSession(), id, replacements, new Date()));
+  if (!result.ok) {
+    const fields = result.fields ? Object.values(result.fields).join(" ") : "";
+    return { ok: false, message: [result.error, fields].filter(Boolean).join(" ") };
+  }
+  return { ok: true };
+}
+
+export async function refreshAfterWatermarkAction(): Promise<void> {
+  refreshEverything();
 }

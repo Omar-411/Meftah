@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
-import { MAX_PHOTOS, type ListingPhoto } from "@/domain/listing/listing";
+import { MAX_PHOTOS, needsWatermark, type ListingPhoto } from "@/domain/listing/listing";
 import { newId } from "@/domain/shared/id";
-import { fileToDataUrl } from "@/lib/image";
+import { fileToDataUrl, urlToWatermarkedDataUrl } from "@/lib/image";
 import { cn } from "@/lib/cn";
 import { sizedPhoto } from "@/lib/photo-url";
 import { Icon } from "@/components/ui/icon";
@@ -30,7 +30,7 @@ export function PhotoManager({ photos, title, error, onChange }: PhotoManagerPro
       const added = await Promise.all(
         Array.from(files)
           .slice(0, room)
-          .map(async (file): Promise<ListingPhoto> => ({ id: newId("ph"), fileName: file.name, url: await fileToDataUrl(file), alt: title || file.name })),
+          .map(async (file): Promise<ListingPhoto> => ({ id: newId("ph"), fileName: file.name, url: await fileToDataUrl(file), alt: title || file.name, watermarked: true })),
       );
       onChange([...photos, ...added]);
     } catch {
@@ -39,6 +39,32 @@ export function PhotoManager({ photos, title, error, onChange }: PhotoManagerPro
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
     }
+  };
+
+  const unstamped = photos.filter(needsWatermark);
+  const [stamping, setStamping] = useState<{ done: number; total: number } | null>(null);
+  const [stampNotice, setStampNotice] = useState<string | null>(null);
+
+  /** Stamps the logo on the photos added before watermarking existed. The new images are uploaded when the listing is saved. */
+  const stampExisting = async () => {
+    setStampNotice(null);
+    setUploadError(null);
+    setStamping({ done: 0, total: unstamped.length });
+    const replaced = new Map<string, ListingPhoto>();
+    let failed = 0;
+    for (const photo of unstamped) {
+      try {
+        // A new id: the server stores photos by id and deletes the replaced URL, which must not be the new image.
+        replaced.set(photo.id, { ...photo, id: newId("ph"), url: await urlToWatermarkedDataUrl(photo.url), watermarked: true });
+      } catch {
+        failed += 1;
+      }
+      setStamping({ done: replaced.size + failed, total: unstamped.length });
+    }
+    onChange(photos.map((photo) => replaced.get(photo.id) ?? photo));
+    setStamping(null);
+    if (replaced.size > 0) setStampNotice(`Logo ajouté à ${replaced.size} photo${replaced.size > 1 ? "s" : ""}. Enregistrez le bien pour appliquer.`);
+    if (failed > 0) setUploadError(`${failed} photo${failed > 1 ? "s n'ont" : " n'a"} pas pu être modifiée${failed > 1 ? "s" : ""} (image inaccessible).`);
   };
 
   const makeCover = (id: string) => {
@@ -88,6 +114,18 @@ export function PhotoManager({ photos, title, error, onChange }: PhotoManagerPro
       <p className="mt-space-sm font-label-sm text-label-sm text-on-surface-variant">
         {photos.length} / {MAX_PHOTOS} photos · la première est la couverture sur le site.
       </p>
+      {unstamped.length > 0 && (
+        <button
+          type="button"
+          disabled={stamping !== null || busy}
+          onClick={() => void stampExisting()}
+          className="mt-space-sm inline-flex items-center gap-1.5 rounded-lg border border-outline-variant px-3 py-1.5 font-label-md text-label-md text-primary transition-colors hover:border-primary-container hover:bg-surface-container-low disabled:opacity-60"
+        >
+          <Icon name={stamping ? "progress_activity" : "branding_watermark"} className={cn("text-[18px]", stamping && "animate-spin")} />
+          {stamping ? `Ajout du logo… ${stamping.done} / ${stamping.total}` : `Ajouter le logo aux photos (${unstamped.length})`}
+        </button>
+      )}
+      {stampNotice && <p className="mt-1 font-label-sm text-label-sm text-primary">{stampNotice}</p>}
       {(error || uploadError) && (
         <p role="alert" className="mt-1 font-label-sm text-label-sm text-error">
           {error ?? uploadError}

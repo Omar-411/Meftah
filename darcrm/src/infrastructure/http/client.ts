@@ -27,15 +27,21 @@ interface ClientOptions {
   readonly getToken: () => Promise<string | null>;
 }
 
+const isPublicPath = (path: string) => /^\/?public\//.test(path);
+/** Routes serving both audiences ("agents"): a visitor-facing page must still render when the session token is stale. */
+const isSharedPath = (path: string) => /^\/?agents(\/|$)/.test(path);
+
 /** Thin fetch wrapper used by the HTTP adapters. Runs on the server only, so the token never reaches the browser. */
 export function createHttpClient({ baseUrl, getToken }: ClientOptions): HttpClient {
-  async function request<T>(method: string, path: string, options: { query?: Query; body?: unknown } = {}): Promise<T> {
+  async function request<T>(method: string, path: string, options: { query?: Query; body?: unknown } = {}, anonymous = false): Promise<T> {
     const url = new URL(path, baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`);
     for (const [key, value] of Object.entries(options.query ?? {})) {
       if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
     }
 
-    const token = await getToken();
+    // Public routes never need the caller's identity: sending a stale token there would turn the whole site into
+    // a 401 for anyone with an expired session cookie (or after the server's JWT_SECRET / database changed).
+    const token = anonymous || isPublicPath(path) ? null : await getToken();
     // Only the method and path are logged: never the query, the body or the token.
     const where = `${method} ${url.pathname}`;
     let response: Response;
@@ -57,6 +63,7 @@ export function createHttpClient({ baseUrl, getToken }: ClientOptions): HttpClie
       throw new ApiError(503, "Le serveur ne répond pas pour le moment. Réessayez dans quelques secondes.");
     }
 
+    if (response.status === 401 && token && method === "GET" && isSharedPath(path)) return request<T>(method, path, options, true);
     if (!response.ok) {
       const payload = (await response.json().catch(() => null)) as { message?: string; fields?: Record<string, string> } | null;
       if (response.status >= 500 || !payload) console.error(`[API] ${where} → ${response.status}`, payload ?? "(réponse non JSON)");
