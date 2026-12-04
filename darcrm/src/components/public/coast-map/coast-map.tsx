@@ -327,7 +327,10 @@ export function CoastMap({ counts, cityId, onCityChange, className }: CoastMapPr
         </button>
       </div>
 
-      <div className="pointer-events-none absolute bottom-3 left-3 flex max-w-[calc(100%-24px)] items-center gap-2 rounded-full bg-white/85 py-1.5 pl-2.5 pr-1.5 shadow-md ring-1 ring-primary/10 backdrop-blur" aria-live="polite">
+      {/* Bottom bar: what is picked (or how to pick) on the left, and the search button on the right, so a phone user
+          does not have to scroll back up to the form. The map sits inside the search form, so this submits it. */}
+      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
+      <div className="flex min-w-0 items-center gap-2 rounded-full bg-white/85 py-1.5 pl-2.5 pr-1.5 shadow-md ring-1 ring-primary/10 backdrop-blur" aria-live="polite">
         {selected ? (
           <>
             <span className="h-2 w-2 shrink-0 rounded-full bg-[#2457a6]" aria-hidden />
@@ -344,11 +347,29 @@ export function CoastMap({ counts, cityId, onCityChange, className }: CoastMapPr
         ) : (
           <>
             <Icon name="touch_app" className="text-[18px] text-[#2457a6]" />
-            <span className="pr-1.5 font-label-md text-label-md font-medium text-on-surface-variant">
-              {viewId === "region" ? "Touchez une zone pour la choisir" : "Choisissez une commune"}
+            <span className="truncate pr-1.5 font-label-md text-label-md font-medium text-on-surface-variant">
+              {viewId === "region" ? (
+                <>
+                  Touchez une zone<span className="max-sm:hidden"> pour la choisir</span>
+                </>
+              ) : (
+                "Choisissez une commune"
+              )}
             </span>
           </>
         )}
+      </div>
+      <button
+        type="submit"
+        aria-label={selected ? `Voir les biens à ${selected.label}` : "Lancer la recherche"}
+        className={cn(
+          "pointer-events-auto flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary pl-3.5 pr-3 font-label-md text-label-md font-semibold text-white shadow-lg shadow-primary/30 ring-1 ring-white/20 transition hover:bg-[#14305a] active:scale-95 motion-reduce:active:scale-100",
+          !selected && "lg:hidden",
+        )}
+      >
+        <Icon name="search" className="text-[18px]" />
+        {selected ? `Voir ${pluralize(selected.count, "bien")}` : "Rechercher"}
+      </button>
       </div>
     </div>
   );

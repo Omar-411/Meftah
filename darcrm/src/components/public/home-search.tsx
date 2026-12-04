@@ -28,9 +28,9 @@ const PROPERTY_OPTIONS: readonly Option[] = [
 
 /** A blank in the sentence: a glass chip with an accent underline, brighter once the visitor has filled it in. */
 const tokenClass = (filled: boolean) =>
-  "group/token relative inline-flex h-[48px] items-center gap-1.5 rounded-2xl border px-3.5 align-middle not-italic text-on-primary " +
+  "group/token relative inline-flex h-[42px] max-w-full items-center gap-1 rounded-xl border px-2.5 align-middle sm:h-[48px] sm:gap-1.5 sm:rounded-2xl sm:px-3.5 not-italic text-on-primary " +
   "shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_24px_-14px_rgba(0,0,0,0.6)] transition-[background-color,border-color,transform] duration-200 " +
-  "after:pointer-events-none after:absolute after:inset-x-4 after:bottom-[7px] after:h-[2px] after:rounded-full after:bg-gradient-to-r after:from-[#7ea5e0] after:to-transparent after:transition-opacity " +
+  "after:pointer-events-none after:absolute after:inset-x-3 after:bottom-[6px] sm:after:inset-x-4 sm:after:bottom-[7px] after:h-[2px] after:rounded-full after:bg-gradient-to-r after:from-[#7ea5e0] after:to-transparent after:transition-opacity " +
   "hover:-translate-y-px hover:border-[#7ea5e0]/70 hover:bg-white/[0.13] hover:after:opacity-100 motion-reduce:hover:translate-y-0 " +
   "focus-visible:border-[#a9c3ea] focus-visible:bg-white/[0.16] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/50 " +
   "focus-within:border-[#a9c3ea] focus-within:bg-white/[0.16] aria-expanded:border-[#a9c3ea] aria-expanded:bg-white/[0.16] " +
@@ -50,12 +50,12 @@ function SelectToken({ name, label, value, onChange, children }: { name: string;
       value={value}
       onChange={(event) => onChange(event.target.value)}
       aria-label={label}
-      className="mx-0.5"
+      className="mx-0.5 max-w-full"
       triggerClassName={tokenClass(value !== "")}
       menuClassName="text-[15px]"
       icon={
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-[#a9c3ea] transition-transform duration-200 group-hover/token:translate-y-0.5 group-aria-expanded/token:rotate-180 md:h-8 md:w-8">
-          <Icon name="expand_more" className="text-[18px] md:text-[22px]" />
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10 sm:h-6 sm:w-6 text-[#a9c3ea] transition-transform duration-200 group-hover/token:translate-y-0.5 group-aria-expanded/token:rotate-180 md:h-8 md:w-8">
+          <Icon name="expand_more" className="text-[16px] sm:text-[18px] md:text-[22px]" />
         </span>
       }
     >
@@ -105,10 +105,10 @@ export function HomeSearch({ counts, whatsappHref }: HomeSearchProps) {
   const areas = counts.filter((entry) => entry.count > 0).length;
 
   return (
-    <form action="/annonces" method="get" className="grid items-center gap-space-xl lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-[64px]">
+    <form action="/annonces" method="get" className="grid grid-cols-[minmax(0,1fr)] items-center gap-space-xl lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-[64px]">
       <div
         className={
-          "relative rounded-[28px] border border-white/10 bg-gradient-to-b from-white/[0.08] to-white/[0.02] p-space-lg shadow-[0_40px_80px_-30px_rgba(0,0,0,0.6)] backdrop-blur-sm md:p-10 " +
+          "relative rounded-[28px] border border-white/10 bg-gradient-to-b from-white/[0.08] to-white/[0.02] p-5 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.6)] backdrop-blur-sm sm:p-space-lg md:p-10 " +
           "before:pointer-events-none before:absolute before:inset-x-10 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/40 before:to-transparent"
         }
       >
@@ -130,7 +130,7 @@ export function HomeSearch({ counts, whatsappHref }: HomeSearchProps) {
           )}
         </div>
         <h1 className="sr-only">Trouvez le bien qui vous ressemble, de La Marsa à Hammamet</h1>
-        <p className="font-display text-[30px] font-medium leading-[60px] tracking-[-0.02em] text-on-primary md:text-[46px] md:leading-[84px]">
+        <p className="font-display text-[23px] font-medium leading-[52px] tracking-[-0.02em] text-on-primary min-[400px]:text-[26px] min-[400px]:leading-[56px] sm:text-[30px] sm:leading-[60px] md:text-[46px] md:leading-[84px]">
           <Joiner>Je veux</Joiner>{" "}
           <SelectToken name="type" label={labelOf(TRANSACTION_OPTIONS, transaction)} value={transaction} onChange={(value) => setTransaction(value as "" | TransactionType)}>
             {TRANSACTION_OPTIONS.map((option) => (
@@ -162,9 +162,9 @@ export function HomeSearch({ counts, whatsappHref }: HomeSearchProps) {
           </Button>
           <a
             href={whatsappHref}
-            className="group inline-flex h-14 items-center justify-center gap-2.5 rounded-2xl border border-white/15 bg-white/[0.04] pl-2.5 pr-5 font-label-md text-label-md font-semibold text-on-primary/90 transition-colors hover:border-[#25D366]/60 hover:bg-white/[0.1] hover:text-on-primary"
+            className="group inline-flex min-h-14 items-center justify-center gap-2.5 rounded-2xl border border-white/15 bg-white/[0.04] py-2 pl-2.5 pr-4 text-left sm:pr-5 font-label-md text-label-md font-semibold text-on-primary/90 transition-colors hover:border-[#25D366]/60 hover:bg-white/[0.1] hover:text-on-primary"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#25D366]/15 text-[#4ade80] transition-colors group-hover:bg-[#25D366]/25">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#25D366]/15 text-[#4ade80] transition-colors group-hover:bg-[#25D366]/25">
               <Icon name="chat" className="text-[20px]" />
             </span>
             Décrire ma recherche sur WhatsApp
