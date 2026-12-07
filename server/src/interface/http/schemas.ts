@@ -24,6 +24,7 @@ const filters = z.object({
   priceMax: z.number().optional(),
   minRooms: z.number().optional(),
   minArea: z.number().optional(),
+  furnished: z.boolean().optional(),
 });
 export const savedSearchBody = z.object({
   filters,
@@ -53,6 +54,7 @@ export const listingBody = z.object({
   rooms: money,
   bathrooms: money.default(0),
   floorDescription: z.string().default(""),
+  furnished: z.boolean().default(false),
   amenityIds: z.array(z.string()).default([]),
   photos: z.array(z.object({ id: z.string(), fileName: z.string(), url: z.string(), alt: z.string().default(""), watermarked: z.boolean().optional() })).max(20).default([]),
   internal: z.object({

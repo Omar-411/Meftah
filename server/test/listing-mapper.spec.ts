@@ -167,6 +167,7 @@ describe("row → listing", () => {
       price: 2200,
       builtArea: 95,
       rooms: 2,
+      furnished: true,
       cityId: "jardins-de-carthage",
       agentId: "agent_1",
       photos: [],

@@ -435,6 +435,7 @@ export function mapListing(raw: RawListing, ref: string, context: MappingContext
     rooms: homeRooms,
     bathrooms: homeRooms > 0 ? Math.max(1, Math.ceil(homeRooms / 2)) : 0,
     floorDescription: type.floor,
+    furnished: raw.transaction === "rent" && furnished,
     amenityIds: detectAmenities(allText),
     photos: context.publish ? illustrationPhotos({ ref, propertyType: type.propertyType, title, district: location.district }) : [],
     internal: {

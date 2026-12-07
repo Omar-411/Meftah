@@ -114,6 +114,7 @@ function buildListing(seed: ListingSeed, now: Date): Listing {
     rooms: seed.rooms,
     bathrooms: seed.bathrooms ?? Math.max(1, Math.ceil(seed.rooms / 2)),
     floorDescription: seed.floor ?? "",
+    furnished: seed.transaction === "rent" && /meublé/i.test(seed.title),
     amenityIds: seed.amenities,
     photos: seed.photoCount === 0 ? [] : photosFor(seed.photoOffset, seed.photoCount ?? 5),
     internal: {

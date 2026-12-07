@@ -84,6 +84,16 @@ describe("auth", () => {
 });
 
 describe("public API", () => {
+  it("filters rentals by furnished / unfurnished, leaving sales out", async () => {
+    const furnished = await api().get("/api/public/listings?furnished=true&pageSize=48").expect(200);
+    expect(furnished.body.total).toBeGreaterThan(0);
+    for (const listing of furnished.body.items) expect(listing).toMatchObject({ transaction: "rent", furnished: true });
+    const unfurnished = await api().get("/api/public/listings?furnished=false&pageSize=48").expect(200);
+    for (const listing of unfurnished.body.items) expect(listing).toMatchObject({ transaction: "rent", furnished: false });
+    const rentals = await api().get("/api/public/listings?transaction=rent&pageSize=1").expect(200);
+    expect(furnished.body.total + unfurnished.body.total).toBe(rentals.body.total);
+  });
+
   it("splits each area's count by transaction and property type, matching the public search", async () => {
     const cities = (await api().get("/api/public/cities").expect(200)).body as Array<{ cityId: string; count: number; segments: Array<{ transaction: string; propertyType: string; count: number }> }>;
     expect(cities.length).toBeGreaterThan(0);

@@ -12,6 +12,12 @@ const schema = z.object({
   priceMax: positiveInt,
   minRooms: positiveInt,
   minArea: positiveInt,
+  /** "true" = furnished rentals, "false" = unfurnished rentals; anything else = no filter. */
+  furnished: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional()
+    .catch(undefined),
   sort: z.enum(["recent", "price-asc", "price-desc", "area-desc"]).catch("recent"),
   page: z.coerce.number().int().positive().catch(1),
   pageSize: z.coerce.number().int().positive().max(48).catch(DEFAULT_PAGE_SIZE),
