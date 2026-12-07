@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { loadEnv } from "../config/env";
 import { readAgencyWorkbook, type WorkbookRows } from "../infrastructure/import/agency-workbook";
-import { replaceWithAgencyData, type ImportOutcome } from "../infrastructure/import/import-agency-data";
+import { addAgencyData, existingListingRefs, replaceWithAgencyData, type AddOutcome, type ImportOutcome } from "../infrastructure/import/import-agency-data";
 import { publishPhotosToCloudinary } from "../infrastructure/import/cloud-photos";
 import { normalizeRef } from "../infrastructure/import/listing-mapper";
 import { copyFolderPhotos, localPhotoUrls, scanPhotoFolders, withFolderPhotos, type PhotoFolder, type PhotoFolderScan } from "../infrastructure/import/photo-folders";
@@ -19,6 +19,9 @@ import { CollectionAuthGateway } from "../infrastructure/persistence/repositorie
  *
  *   npm run import:excel -- --dry-run              reads the files and writes the report, touches nothing
  *   npm run import:excel                           wipes MONGODB_DB, then imports (asks "oui" first)
+ *   npm run import:excel -- --add                  NON-destructive: only adds the references not in the database yet
+ *                                                  (everything else, CRM edits included, is left untouched).
+ *                                                  With --dry-run it reads the database to list what would be added.
  *   options: --location <file> --vente <file> (default: ../location.xlsx and ../vente.xlsx) --yes --report <file>
  *            --drafts   keep listings off the site (no photos) instead of publishing them with illustration photos
  *            --photos <dir>      a folder holding one sub-folder of photos per property, named by its reference
@@ -54,11 +57,13 @@ interface PhotoSummary {
   readonly closed: string[];
 }
 
-function writeReport(path: string, rows: WorkbookRows, outcome: ImportOutcome, photos: PhotoSummary | null) {
+function writeReport(path: string, rows: WorkbookRows, outcome: ImportOutcome | AddOutcome, photos: PhotoSummary | null) {
+  const alreadyThere = "alreadyThere" in outcome ? outcome.alreadyThere : null;
   const unused = photos ? [...photos.scan.byRef.values()].filter((folder) => !photos.matched.includes(folder.ref)).map((folder) => folder.folderName) : [];
   const lines = [
     `Import du ${new Date().toLocaleString("fr-FR")}`,
     `${outcome.listings.length} biens importés (${outcome.listings[0]?.visibility === "published" ? "publiés avec photos d'illustration" : "brouillons"}), dont ${outcome.listings.filter((l) => l.transaction === "rent").length} en location et ${outcome.listings.filter((l) => l.transaction === "sale").length} en vente.`,
+    ...(alreadyThere ? [`Mode ajout : ${alreadyThere.length} références déjà en base laissées telles quelles.`] : []),
     "",
     `== Biens à compléter (${outcome.warnings.length}) ==`,
     ...outcome.warnings.map((warning) => `${warning.ref.padEnd(16)} ${warning.messages.join(" ; ")}   [${warning.source}]`),
@@ -104,6 +109,7 @@ async function confirm(question: string): Promise<boolean> {
 async function main() {
   const env = loadEnv();
   const dryRun = process.argv.includes("--dry-run");
+  const add = process.argv.includes("--add");
   const publish = !process.argv.includes("--drafts");
   const rentPath = resolve(option("location", "../location.xlsx"));
   const salePath = resolve(option("vente", "../vente.xlsx"));
@@ -124,8 +130,21 @@ async function main() {
   const admin = { email: (env.ADMIN_EMAIL ?? "admin@exemple.tn").toLowerCase(), password: env.ADMIN_PASSWORD ?? "simulation-seulement", fullName: env.ADMIN_NAME };
 
   // The dry run goes through exactly the same code, against a throw-away in-memory database.
+  // --add reads the real database even in a dry run, to know which references are new.
   let db: Database;
-  if (dryRun) {
+  let existing = new Set<string>();
+  if (add) {
+    db = await MongoDatabase.connect(env.MONGODB_URI, env.MONGODB_DB);
+    existing = await existingListingRefs(db);
+    const candidates = new Set(rows.rows.map((row) => normalizeRef(row.ref)).filter((ref): ref is string => ref !== null && !existing.has(ref)));
+    console.log(`Mode ajout : ${existing.size} biens déjà en base, ${candidates.size} références nouvelles dans les fichiers Excel.`);
+    const ok = dryRun || process.argv.includes("--yes") || (await confirm(`Ajouter ces biens à « ${env.MONGODB_DB} » (rien d'existant n'est modifié) ? (oui/non) `));
+    if (!ok) {
+      await db.close();
+      console.log("Annulé, rien n'a été modifié.");
+      return;
+    }
+  } else if (dryRun) {
     db = new MemoryDatabase();
   } else {
     db = await MongoDatabase.connect(env.MONGODB_URI, env.MONGODB_DB);
@@ -143,7 +162,7 @@ async function main() {
 
   // Photos are published BEFORE the database is wiped: a failed upload leaves the current data untouched.
   const excelRefs = new Set(rows.rows.map((row) => normalizeRef(row.ref)).filter((ref): ref is string => ref !== null));
-  const wanted: PhotoFolder[] = scan ? [...scan.byRef.values()].filter((folder) => excelRefs.has(folder.ref) && folder.images.length > 0) : [];
+  const wanted: PhotoFolder[] = scan ? [...scan.byRef.values()].filter((folder) => excelRefs.has(folder.ref) && !existing.has(folder.ref) && folder.images.length > 0) : [];
   let photoUrls = new Map<string, string[]>(wanted.map((folder) => [folder.ref, localPhotoUrls(folder, folder.ref, "/photos")]));
   let uploadFailures: string[] = [];
   if (cloud && !dryRun) {
@@ -184,7 +203,9 @@ async function main() {
           return withFolderPhotos(listing, folder, urls);
         }
       : undefined;
-    const outcome = await replaceWithAgencyData(db, new CollectionAuthGateway(db), admin, rows, { phone: AGENCY_PHONE }, { publish, transform });
+    const outcome = add
+      ? await addAgencyData(db, admin.email, rows, { publish, dryRun, transform })
+      : await replaceWithAgencyData(db, new CollectionAuthGateway(db), admin, rows, { phone: AGENCY_PHONE }, { publish, transform });
     if (scan && !dryRun && !cloud) {
       for (const ref of matched) copyFolderPhotos(scan.byRef.get(ref)!, ref, photosOut);
       console.log(`Photos copiées dans ${photosOut} pour ${matched.length} biens.`);

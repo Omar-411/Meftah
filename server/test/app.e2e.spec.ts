@@ -84,6 +84,15 @@ describe("auth", () => {
 });
 
 describe("public API", () => {
+  it("splits each area's count by transaction and property type, matching the public search", async () => {
+    const cities = (await api().get("/api/public/cities").expect(200)).body as Array<{ cityId: string; count: number; segments: Array<{ transaction: string; propertyType: string; count: number }> }>;
+    expect(cities.length).toBeGreaterThan(0);
+    for (const city of cities) expect(city.segments.reduce((sum, segment) => sum + segment.count, 0)).toBe(city.count);
+    const rentals = cities.reduce((sum, city) => sum + city.segments.filter((segment) => segment.transaction === "rent").reduce((total, segment) => total + segment.count, 0), 0);
+    const page = await api().get("/api/public/listings?transaction=rent&pageSize=1").expect(200);
+    expect(rentals).toBe(page.body.total);
+  });
+
   it("never exposes internal listing data", async () => {
     const page = await api().get("/api/public/listings?pageSize=48").expect(200);
     expect(page.body.items.length).toBeGreaterThan(0);

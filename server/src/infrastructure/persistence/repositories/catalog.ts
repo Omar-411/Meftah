@@ -1,3 +1,4 @@
+import { countByCity } from "../../../application/public/city-counts";
 import type { AgencyRepository, AgentRepository, CityCount, CrmListingPageQuery, CrmListingQuery, ListingRepository, PublicListingRepository, UserRepository } from "../../../application/ports";
 import type { PublicUser } from "../../../domain/account/account";
 import type { AgencySettings } from "../../../domain/agency/agency";
@@ -151,8 +152,6 @@ export class CollectionPublicListingRepository implements PublicListingRepositor
   }
 
   async cityCounts(): Promise<CityCount[]> {
-    const counts = new Map<string, number>();
-    for (const listing of await this.visible()) counts.set(listing.cityId, (counts.get(listing.cityId) ?? 0) + 1);
-    return [...counts.entries()].map(([cityId, count]) => ({ cityId, count })).sort((a, b) => b.count - a.count);
+    return countByCity(await this.visible());
   }
 }

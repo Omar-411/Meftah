@@ -49,7 +49,6 @@ export interface Listing {
   readonly builtArea: number;
   readonly terraceArea: number;
   readonly rooms: number;
-  readonly bedrooms: number;
   readonly bathrooms: number;
   readonly floorDescription: string;
 
@@ -99,7 +98,6 @@ export interface PublicListing {
   readonly builtArea: number;
   readonly terraceArea: number;
   readonly rooms: number;
-  readonly bedrooms: number;
   readonly bathrooms: number;
   readonly floorDescription: string;
   readonly titleDeed: string;
@@ -127,7 +125,6 @@ export function toPublicListing(listing: Listing): PublicListing {
     builtArea: listing.builtArea,
     terraceArea: listing.terraceArea,
     rooms: listing.rooms,
-    bedrooms: listing.bedrooms,
     bathrooms: listing.bathrooms,
     floorDescription: listing.floorDescription,
     titleDeed: listing.titleDeed,
@@ -161,7 +158,7 @@ export function completenessPercent(listing: Listing): number {
     listing.price > 0,
     listing.builtArea > 0,
     listing.district.trim().length > 0,
-    listing.bedrooms > 0,
+    listing.rooms > 0,
     listing.amenityIds.length >= 3,
     listing.titleDeed.trim().length > 0,
   ];

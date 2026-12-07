@@ -121,7 +121,8 @@ describe("spreadsheet field parsing", () => {
     expect(resolvePropertyType(row({ type: "etage de villa" }))).toMatchObject({ propertyType: "apartment", label: "Étage de villa" });
     expect(resolvePropertyType(row({ type: "apprt" })).propertyType).toBe("apartment");
     expect(resolvePropertyType(row({ type: "triplexe" })).propertyType).toBe("duplex");
-    expect(resolvePropertyType(row({ type: "local com" })).propertyType).toBe("office");
+    expect(resolvePropertyType(row({ type: "local com" })).propertyType).toBe("commercial");
+    expect(resolvePropertyType(row({ type: "bureau" })).propertyType).toBe("office");
     expect(resolvePropertyType(row({ type: "", category: "commercial", description: "Bureau à louer" })).label).toBe("Bureau");
   });
 
@@ -201,5 +202,30 @@ describe("row → listing", () => {
     expect(plan.listings.map((listing) => listing.ref)).toEqual(["NAL1000", "NAL1000-2"]);
     expect(new Set(plan.listings.map((listing) => listing.slug)).size).toBe(2);
     expect(plan.warnings.find((warning) => warning.ref === "NAL1000-2")?.messages[0]).toContain("en double");
+  });
+});
+
+describe("addAgencyData (non-destructive import)", () => {
+  it("adds only the new references and leaves existing listings untouched", async () => {
+    const { MemoryDatabase } = await import("../src/infrastructure/persistence/memory-database");
+    const { CollectionAuthGateway } = await import("../src/infrastructure/persistence/repositories/auth");
+    const { addAgencyData, replaceWithAgencyData } = await import("../src/infrastructure/import/import-agency-data");
+    const db = new MemoryDatabase();
+    const admin = { email: "admin@test.tn", password: "secret-123", fullName: "Admin" };
+    await replaceWithAgencyData(db, new CollectionAuthGateway(db), admin, { rows: [row({ ref: "NAL1000" })], skipped: [], ignoredSheets: [] }, { phone: "1" }, { publish: true });
+    const listings = db.collection<{ id: string; ref: string; title: string }>("listings");
+    const [before] = await listings.all();
+    await listings.put({ ...before!, title: "Modifié dans le CRM" });
+
+    const input = { rows: [row({ ref: "nal1000", location: "aouina" }), row({ ref: "NAL2000" })], skipped: [], ignoredSheets: [] };
+    const dry = await addAgencyData(db, admin.email, input, { publish: true, dryRun: true });
+    expect(dry.listings.map((listing) => listing.ref)).toEqual(["NAL2000"]);
+    expect(await listings.all()).toHaveLength(1);
+
+    const outcome = await addAgencyData(db, admin.email, input, { publish: true });
+    expect(outcome.alreadyThere).toEqual(["NAL1000"]);
+    const after = await listings.all();
+    expect(after.map((listing) => listing.ref).sort()).toEqual(["NAL1000", "NAL2000"]);
+    expect(after.find((listing) => listing.ref === "NAL1000")?.title).toBe("Modifié dans le CRM");
   });
 });

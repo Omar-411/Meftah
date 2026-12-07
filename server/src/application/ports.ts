@@ -6,7 +6,7 @@ import type { Agent } from "../domain/agent/agent";
 import type { Appointment } from "../domain/appointment/appointment";
 import type { Session, StaffScope } from "../domain/auth/session";
 import type { Deal } from "../domain/deal/deal";
-import type { ListingStatus, TransactionType, Visibility } from "../domain/listing/catalog";
+import type { ListingStatus, PropertyType, TransactionType, Visibility } from "../domain/listing/catalog";
 import type { AddedPeriod, CrmListingSort } from "../domain/listing/dates";
 import type { SearchQuery } from "../domain/listing/filters";
 import type { Listing, PublicListing } from "../domain/listing/listing";
@@ -20,8 +20,16 @@ export interface DateRange {
   readonly to: Date;
 }
 
+/** Published listings in one area. `segments` splits `count` by transaction and property type, so the home map can follow the search sentence (absent from older servers). */
 export interface CityCount {
   readonly cityId: string;
+  readonly count: number;
+  readonly segments?: readonly CitySegment[];
+}
+
+export interface CitySegment {
+  readonly transaction: TransactionType;
+  readonly propertyType: PropertyType;
   readonly count: number;
 }
 

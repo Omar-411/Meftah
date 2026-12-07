@@ -145,7 +145,7 @@ interface TypeMatch {
 }
 
 const TYPE_RULES: ReadonlyArray<{ readonly pattern: RegExp } & TypeMatch> = [
-  { pattern: /local|\bcom\b|commerc/, propertyType: "office", label: "Local commercial", floor: "" },
+  { pattern: /local|\bcom\b|commerc/, propertyType: "commercial", label: "Local commercial", floor: "" },
   { pattern: /bureau/, propertyType: "office", label: "Bureau", floor: "" },
   { pattern: /terrain/, propertyType: "land", label: "Terrain", floor: "" },
   { pattern: /(rdc|rez).*villa/, propertyType: "apartment", label: "RDC de villa", floor: "Rez-de-chaussée de villa" },
@@ -165,7 +165,7 @@ export function resolvePropertyType(raw: Pick<RawListing, "type" | "category" | 
 
   if (raw.category === "commercial") {
     const isOffice = /bureau|espace professionnel/.test(normalizeKey(raw.description));
-    return { propertyType: "office", label: isOffice ? "Bureau" : "Local commercial", floor: "", guessed: false };
+    return isOffice ? { propertyType: "office", label: "Bureau", floor: "", guessed: false } : { propertyType: "commercial", label: "Local commercial", floor: "", guessed: false };
   }
   const fromDescription = normalizeKey(raw.description);
   for (const rule of TYPE_RULES) if (rule.pattern.test(fromDescription)) return { ...rule, guessed: true };
@@ -353,7 +353,7 @@ function labelled(label: string, value: string): string | null {
 }
 
 function buildTitle(parts: { label: string; rooms: number | null; propertyType: PropertyType; furnished: boolean; transaction: TransactionType; district: string }): string {
-  const showRooms = parts.rooms !== null && parts.propertyType !== "land" && parts.propertyType !== "office";
+  const showRooms = parts.rooms !== null && parts.propertyType !== "land" && parts.propertyType !== "office" && parts.propertyType !== "commercial";
   const title = [
     parts.label,
     showRooms ? `S+${parts.rooms}` : null,
@@ -381,14 +381,14 @@ export function mapListing(raw: RawListing, ref: string, context: MappingContext
     location = { cityId: "tunis", district: district || "À préciser" };
   }
 
-  const rooms = parseRooms(raw.typology, raw.type, type.propertyType === "office" || type.propertyType === "land" ? "" : description);
+  const rooms = parseRooms(raw.typology, raw.type, type.propertyType === "office" || type.propertyType === "commercial" || type.propertyType === "land" ? "" : description);
   const builtArea = parseArea(raw.typology, description, raw.locationDetails);
   const price = parsePrice(raw.price, description, raw.transaction, builtArea);
   if (price.value === 0) warnings.push(price.note ?? "prix à compléter");
   if (builtArea === 0 && type.propertyType !== "land") warnings.push("surface à compléter");
 
   const furnished = isYes(raw.furnished) || /\bmeubl/.test(normalizeKey(raw.type));
-  const homeRooms = type.propertyType === "land" || type.propertyType === "office" ? 0 : (rooms ?? 0);
+  const homeRooms = type.propertyType === "land" || type.propertyType === "office" || type.propertyType === "commercial" ? 0 : (rooms ?? 0);
 
   const contact = parseContact(raw.contact);
   const details = cleanText(raw.locationDetails).replace(/\s+/g, " ");
@@ -433,7 +433,6 @@ export function mapListing(raw: RawListing, ref: string, context: MappingContext
     builtArea,
     terraceArea: parseTerraceArea(description),
     rooms: homeRooms,
-    bedrooms: homeRooms,
     bathrooms: homeRooms > 0 ? Math.max(1, Math.ceil(homeRooms / 2)) : 0,
     floorDescription: type.floor,
     amenityIds: detectAmenities(allText),

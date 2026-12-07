@@ -1,5 +1,5 @@
 export type TransactionType = "sale" | "rent";
-export type PropertyType = "apartment" | "villa" | "duplex" | "penthouse" | "land" | "office";
+export type PropertyType = "apartment" | "villa" | "duplex" | "penthouse" | "land" | "office" | "commercial";
 export type ListingStatus = "available" | "reserved" | "closed";
 export type Visibility = "draft" | "published";
 export type MandateType = "exclusive" | "simple";
@@ -15,7 +15,8 @@ export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
   duplex: "Duplex",
   penthouse: "Penthouse",
   land: "Terrain",
-  office: "Bureaux / Commercial",
+  office: "Bureaux",
+  commercial: "Local commercial",
 };
 
 /** "Je cherche {phrase}" — used by the sentence-style search. */
@@ -26,6 +27,7 @@ export const PROPERTY_TYPE_PHRASES: Record<PropertyType, string> = {
   penthouse: "un penthouse",
   land: "un terrain",
   office: "un bureau",
+  commercial: "un local commercial",
 };
 
 /** Plural, lower-case: "les 9 villas à Hammamet". */
@@ -35,7 +37,8 @@ export const PROPERTY_TYPE_PLURALS: Record<PropertyType, string> = {
   duplex: "duplex",
   penthouse: "penthouses",
   land: "terrains",
-  office: "bureaux et locaux",
+  office: "bureaux",
+  commercial: "locaux commerciaux",
 };
 
 export const MANDATE_LABELS: Record<MandateType, string> = {

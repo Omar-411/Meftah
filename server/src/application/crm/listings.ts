@@ -59,7 +59,6 @@ export async function newListingDraft(deps: Pick<Deps, "agency" | "agents">, ses
     builtArea: 0,
     terraceArea: 0,
     rooms: 2,
-    bedrooms: 2,
     bathrooms: 1,
     floorDescription: "",
     amenityIds: [],

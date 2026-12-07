@@ -4,7 +4,7 @@ const str = z.string().trim();
 const money = z.number().finite().nonnegative();
 
 export const transaction = z.enum(["sale", "rent"]);
-export const propertyType = z.enum(["apartment", "villa", "duplex", "penthouse", "land", "office"]);
+export const propertyType = z.enum(["apartment", "villa", "duplex", "penthouse", "land", "office", "commercial"]);
 const listingStatus = z.enum(["available", "reserved", "closed"]);
 const visibility = z.enum(["draft", "published"]);
 const leadStage = z.enum(["new", "contacted", "visit_scheduled", "negotiating", "closed", "lost"]);
@@ -51,7 +51,6 @@ export const listingBody = z.object({
   builtArea: money,
   terraceArea: money.default(0),
   rooms: money,
-  bedrooms: money.default(0),
   bathrooms: money.default(0),
   floorDescription: z.string().default(""),
   amenityIds: z.array(z.string()).default([]),

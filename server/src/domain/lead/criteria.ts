@@ -118,7 +118,8 @@ const TYPE_WORDS: ReadonlyArray<[PropertyType, RegExp]> = [
   ["duplex", / duplex /],
   ["penthouse", / (penthouses?|triplex) /],
   ["land", / (terrains?|lots?) /],
-  ["office", / (bureaux|bureau|locaux|local|commerces?|commercial|boutiques?|magasins?) /],
+  ["office", / (bureaux|bureau|plateaux?) /],
+  ["commercial", / (locaux|local|commerces?|commercial|boutiques?|magasins?|showroom) /],
 ];
 
 const AMENITY_WORDS: ReadonlyArray<[string, RegExp]> = [
