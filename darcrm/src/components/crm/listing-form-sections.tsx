@@ -110,6 +110,22 @@ export function FeaturesSection({ draft, errors, patch }: SectionProps) {
           <Stepper id="bathrooms" value={draft.bathrooms} format={String} onChange={(bathrooms) => patch({ bathrooms })} />
         </Field>
       </div>
+      {draft.transaction === "rent" && (
+        <div className="grid gap-space-md sm:grid-cols-2">
+          <Field label="Ameublement" htmlFor="furnished">
+            <Segmented<"yes" | "no">
+              label="Ameublement"
+              fullWidth
+              value={draft.furnished === true ? "yes" : "no"}
+              onChange={(value) => patch({ furnished: value === "yes" })}
+              options={[
+                { value: "yes", label: "Meublé" },
+                { value: "no", label: "Non meublé" },
+              ]}
+            />
+          </Field>
+        </div>
+      )}
       <div className="grid gap-space-md sm:grid-cols-2">
         <Field label="Étage" htmlFor="floorDescription">
           <TextInput id="floorDescription" value={draft.floorDescription} onChange={(event) => patch({ floorDescription: event.target.value })} placeholder="Ex. 3ᵉ étage sur 5" />

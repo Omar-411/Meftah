@@ -230,6 +230,7 @@ export class HttpPublicListingRepository implements PublicListingRepository {
       priceMax: query.filters.priceMax,
       minRooms: query.filters.minRooms,
       minArea: query.filters.minArea,
+      furnished: query.filters.furnished === undefined ? undefined : String(query.filters.furnished),
       sort: query.sort,
       page: query.page,
       pageSize: query.pageSize,

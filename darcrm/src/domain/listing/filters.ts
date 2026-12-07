@@ -11,6 +11,8 @@ export interface ListingFilters {
   readonly priceMax?: number;
   readonly minRooms?: number;
   readonly minArea?: number;
+  /** Rentals only: true = meublé, false = non meublé. Setting it leaves sales out. */
+  readonly furnished?: boolean;
 }
 
 export type SortKey = "recent" | "price-asc" | "price-desc" | "area-desc";
@@ -41,6 +43,8 @@ function positiveInt(value: string | undefined): number | undefined {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
 
+const yesNo = (value: string | undefined): boolean | undefined => (value === "oui" ? true : value === "non" ? false : undefined);
+
 /** URL search params are the single source of truth for the search page state. */
 export function parseSearchParams(params: RawParams): SearchQuery {
   const transaction = first(params.type);
@@ -55,6 +59,7 @@ export function parseSearchParams(params: RawParams): SearchQuery {
       priceMax: positiveInt(first(params.prixMax)),
       minRooms: positiveInt(first(params.pieces)),
       minArea: positiveInt(first(params.surface)),
+      furnished: yesNo(first(params.meuble)),
     },
     sort: sort && sort in SORT_LABELS ? (sort as SortKey) : "recent",
     page: positiveInt(first(params.page)) ?? 1,
@@ -74,6 +79,7 @@ export function filtersToSearchParams(filters: ListingFilters, extra?: { sort?: 
   set("prixMax", filters.priceMax);
   set("pieces", filters.minRooms);
   set("surface", filters.minArea);
+  set("meuble", filters.furnished === undefined ? undefined : filters.furnished ? "oui" : "non");
   if (extra?.sort && extra.sort !== "recent") set("tri", extra.sort);
   if (extra?.page && extra.page > 1) set("page", extra.page);
   return params;
@@ -84,7 +90,7 @@ export function searchHref(filters: ListingFilters, extra?: { sort?: SortKey; pa
   return query ? `/annonces?${query}` : "/annonces";
 }
 
-type Matchable = Pick<PublicListing, "transaction" | "cityId" | "propertyType" | "price" | "rooms" | "builtArea">;
+type Matchable = Pick<PublicListing, "transaction" | "cityId" | "propertyType" | "price" | "rooms" | "builtArea" | "furnished">;
 
 /** Shared by the public search, saved-search alerts and tests. A hidden price never matches a price filter. */
 export function matchesFilters(listing: Matchable, filters: ListingFilters): boolean {
@@ -93,6 +99,7 @@ export function matchesFilters(listing: Matchable, filters: ListingFilters): boo
   if (filters.propertyType && listing.propertyType !== filters.propertyType) return false;
   if (filters.minRooms && listing.rooms < filters.minRooms) return false;
   if (filters.minArea && listing.builtArea < filters.minArea) return false;
+  if (filters.furnished !== undefined && (listing.transaction !== "rent" || listing.furnished !== filters.furnished)) return false;
   const hasPriceFilter = filters.priceMin !== undefined || filters.priceMax !== undefined;
   if (hasPriceFilter) {
     if (listing.price === null) return false;
@@ -123,6 +130,7 @@ export function describeFilters(filters: ListingFilters): string {
   if (filters.cityId) parts.push(cityLabel(filters.cityId));
   if (filters.minRooms) parts.push(`${roomsLabel(filters.minRooms)} et +`);
   if (filters.minArea) parts.push(`${filters.minArea} m² min.`);
+  if (filters.furnished !== undefined) parts.push(filters.furnished ? "Meublé" : "Non meublé");
   if (filters.priceMin !== undefined && filters.priceMax !== undefined) {
     parts.push(`${formatAmount(filters.priceMin)} – ${formatAmount(filters.priceMax)} TND`);
   } else if (filters.priceMax !== undefined) {

@@ -74,6 +74,7 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
   const keyFigures: ReadonlyArray<{ icon: string; label: string; value: string }> = [
     ...(listing.builtArea > 0 ? [{ icon: "square_foot", label: "Surface", value: `${listing.builtArea} m²` }] : []),
     ...(listing.rooms > 0 ? [{ icon: "meeting_room", label: "Pièces", value: roomsLabel(listing.rooms) }] : []),
+    ...(listing.transaction === "rent" ? [{ icon: "chair", label: "Ameublement", value: listing.furnished ? "Meublé" : "Non meublé" }] : []),
     ...(listing.bathrooms > 0 ? [{ icon: "bathtub", label: "Salles de bain", value: String(listing.bathrooms) }] : []),
     ...(listing.terraceArea > 0 ? [{ icon: "deck", label: "Terrasse", value: `${listing.terraceArea} m²` }] : []),
   ];
@@ -85,6 +86,7 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
     ...(listing.builtArea > 0 ? [{ icon: "square_foot", label: "Surface couverte", value: `${listing.builtArea} m²` }] : []),
     ...(listing.terraceArea > 0 ? [{ icon: "deck", label: "Terrasse", value: `${listing.terraceArea} m²` }] : []),
     ...(listing.rooms > 0 ? [{ icon: "meeting_room", label: "Pièces", value: roomsLabel(listing.rooms) }] : []),
+    ...(listing.transaction === "rent" ? [{ icon: "chair", label: "Ameublement", value: listing.furnished ? "Meublé" : "Non meublé" }] : []),
     ...(listing.bathrooms > 0 ? [{ icon: "bathtub", label: "Salles de bain", value: String(listing.bathrooms) }] : []),
     ...(listing.floorDescription ? [{ icon: "stairs", label: "Étage", value: listing.floorDescription }] : []),
     ...(listing.titleDeed ? [{ icon: "description", label: "Titre de propriété", value: listing.titleDeed }] : []),

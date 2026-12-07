@@ -51,6 +51,8 @@ export interface Listing {
   readonly rooms: number;
   readonly bathrooms: number;
   readonly floorDescription: string;
+  /** Rentals only: whether it is let furnished ("meublé"). Always false for a sale. */
+  readonly furnished: boolean;
 
   readonly amenityIds: readonly string[];
   readonly photos: readonly ListingPhoto[];
@@ -100,6 +102,8 @@ export interface PublicListing {
   readonly rooms: number;
   readonly bathrooms: number;
   readonly floorDescription: string;
+  /** Rentals only: whether it is let furnished ("meublé"). Always false for a sale. */
+  readonly furnished: boolean;
   readonly titleDeed: string;
   readonly condoFees: number;
   readonly amenityIds: readonly string[];
@@ -127,6 +131,8 @@ export function toPublicListing(listing: Listing): PublicListing {
     rooms: listing.rooms,
     bathrooms: listing.bathrooms,
     floorDescription: listing.floorDescription,
+    // Older records have no flag: they read as unfurnished.
+    furnished: listing.transaction === "rent" && listing.furnished === true,
     titleDeed: listing.titleDeed,
     condoFees: listing.condoFees,
     amenityIds: listing.amenityIds,

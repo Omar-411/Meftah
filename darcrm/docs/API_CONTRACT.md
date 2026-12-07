@@ -10,7 +10,7 @@ The server enforces role scoping; the front only displays.
 | Area | Routes |
 |---|---|
 | Auth | `POST /auth/login`, `POST /auth/register`, `GET /auth/me` |
-| Public | `GET /public/agency`, `/public/cities`, `/public/listings` (filters `transaction, cityId, propertyType, priceMin, priceMax, minRooms, minArea, sort, page, pageSize`), `/public/listings/featured`, `/public/listings/by-ids?ids=`, `/public/listings/{slug}`, `/public/listings/{slug}/similar`; `POST /public/listings/{slug}/inquiries` → `{ leadId }` |
+| Public | `GET /public/agency`, `/public/cities`, `/public/listings` (filters `transaction, cityId, propertyType, priceMin, priceMax, minRooms, minArea, furnished=true|false, sort, page, pageSize`), `/public/listings/featured`, `/public/listings/by-ids?ids=`, `/public/listings/{slug}`, `/public/listings/{slug}/similar`; `POST /public/listings/{slug}/inquiries` → `{ leadId }` |
 | Agents | `GET /agents`, `/agents/{id}` (full for staff, public fields otherwise) |
 | Profile | `PUT /me/profile` (any role: name, phone; staff also whatsapp, jobTitle), `POST /me/password` |
 | Account | `GET /me/profile`, `/me/favorites`, `PUT/DELETE /me/favorites/{id}`, `GET/POST /me/saved-searches`, `PUT/DELETE /me/saved-searches/{id}`, `GET /me/alerts` |

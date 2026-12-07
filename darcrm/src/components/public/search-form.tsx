@@ -95,6 +95,13 @@ export function SearchForm({ filters, sort, variant }: SearchFormProps) {
             <Field label="Surface min. (m²)" htmlFor="surface">
               <TextInput id="surface" name="surface" inputMode="numeric" placeholder="Ex. 100" defaultValue={filters.minArea ?? ""} />
             </Field>
+            <Field label="Ameublement (location)" htmlFor="meuble">
+              <SelectInput id="meuble" name="meuble" defaultValue={filters.furnished === undefined ? "" : filters.furnished ? "oui" : "non"}>
+                <option value="">Indifférent</option>
+                <option value="oui">Meublé</option>
+                <option value="non">Non meublé</option>
+              </SelectInput>
+            </Field>
             <Field label="Trier par" htmlFor="tri">
               <SelectInput id="tri" name="tri" defaultValue={sort ?? "recent"}>
                 {Object.entries(SORT_LABELS).map(([value, label]) => (
