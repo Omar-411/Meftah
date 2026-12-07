@@ -1,3 +1,4 @@
+import { countByCity } from "@/application/public/city-counts";
 import { siteRequestNotifications } from "@/domain/account/notifications";
 import type {
   AccountDirectory,
@@ -298,9 +299,7 @@ export class MockPublicListingRepository implements PublicListingRepository {
   }
 
   async cityCounts(): Promise<CityCount[]> {
-    const counts = new Map<string, number>();
-    for (const listing of this.visible()) counts.set(listing.cityId, (counts.get(listing.cityId) ?? 0) + 1);
-    return [...counts.entries()].map(([cityId, count]) => ({ cityId, count })).sort((a, b) => b.count - a.count);
+    return countByCity(this.visible());
   }
 }
 

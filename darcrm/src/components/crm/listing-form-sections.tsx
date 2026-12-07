@@ -102,12 +102,9 @@ export function FeaturesSection({ draft, errors, patch }: SectionProps) {
           <UnitInput id="terraceArea" unit="m²" unitWidthClass="pr-10" value={draft.terraceArea} onChange={(terraceArea) => patch({ terraceArea })} />
         </Field>
       </div>
-      <div className="grid gap-space-md sm:grid-cols-3">
+      <div className="grid gap-space-md sm:grid-cols-2">
         <Field label="Pièces" htmlFor="rooms">
           <Stepper id="rooms" value={draft.rooms} min={0} format={(value) => (value === 0 ? "—" : roomsLabel(value))} onChange={(rooms) => patch({ rooms })} />
-        </Field>
-        <Field label="Chambres" htmlFor="bedrooms">
-          <Stepper id="bedrooms" value={draft.bedrooms} format={String} onChange={(bedrooms) => patch({ bedrooms })} />
         </Field>
         <Field label="Salles de bain" htmlFor="bathrooms">
           <Stepper id="bathrooms" value={draft.bathrooms} format={String} onChange={(bathrooms) => patch({ bathrooms })} />

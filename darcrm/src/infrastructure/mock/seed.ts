@@ -112,7 +112,6 @@ function buildListing(seed: ListingSeed, now: Date): Listing {
     builtArea: seed.builtArea,
     terraceArea: seed.terraceArea ?? 0,
     rooms: seed.rooms,
-    bedrooms: seed.propertyType === "land" || seed.propertyType === "office" ? 0 : seed.rooms,
     bathrooms: seed.bathrooms ?? Math.max(1, Math.ceil(seed.rooms / 2)),
     floorDescription: seed.floor ?? "",
     amenityIds: seed.amenities,

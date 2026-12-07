@@ -15,7 +15,7 @@ export interface SearchEditorProps {
   readonly onChange: (search: LeadSearch) => void;
 }
 
-const TYPE_ICONS: Record<PropertyType, string> = { apartment: "apartment", villa: "villa", duplex: "stairs", penthouse: "roofing", land: "landscape", office: "storefront" };
+const TYPE_ICONS: Record<PropertyType, string> = { apartment: "apartment", villa: "villa", duplex: "stairs", penthouse: "roofing", land: "landscape", office: "business_center", commercial: "storefront" };
 /** Budgets clients say most, as one-click ceilings. */
 const BUDGET_PRESETS = { sale: [200_000, 300_000, 500_000, 800_000, 1_200_000, 2_000_000], rent: [1_000, 1_500, 2_500, 4_000, 6_000] } as const;
 /** The must-haves clients ask about most; the others are one click away. */

@@ -170,3 +170,18 @@ export function calloutRect(pin: Pick<MapPin, "x" | "y" | "radius">, others: rea
 
   return candidates.reduce((best, candidate) => (hidden(candidate) < hidden(best) ? candidate : best));
 }
+
+/**
+ * The area counts that match the search sentence ("acheter", "un appartement"…), so the map shows the same listings
+ * the search would. An area without a breakdown (older server) keeps its total.
+ */
+export function countsMatching(counts: readonly CityCount[], filter: { transaction: string; propertyType: string }): CityCount[] {
+  if (!filter.transaction && !filter.propertyType) return [...counts];
+  return counts.map((entry) => {
+    if (!entry.segments) return entry;
+    const count = entry.segments
+      .filter((segment) => (!filter.transaction || segment.transaction === filter.transaction) && (!filter.propertyType || segment.propertyType === filter.propertyType))
+      .reduce((sum, segment) => sum + segment.count, 0);
+    return { ...entry, count };
+  });
+}
