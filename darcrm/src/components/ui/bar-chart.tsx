@@ -22,7 +22,7 @@ export function MonthlyBarChart({ buckets }: { buckets: readonly MonthBucket[] }
           const isLast = index === buckets.length - 1;
           return (
             <g key={bucket.key}>
-              <rect x={x} y={y} width={barWidth} height={barHeight} rx={4} className={isLast ? "fill-primary-container" : "fill-primary-fixed-dim"} />
+              <rect x={x} y={y} width={barWidth} height={barHeight} rx={4} className={isLast ? "fill-emerald-500" : "fill-emerald-200"} />
               {bucket.volume > 0 && (
                 <text x={x + barWidth / 2} y={y - 6} textAnchor="middle" className="fill-on-surface text-[11px] font-semibold">
                   {formatAmountCompact(bucket.volume)}

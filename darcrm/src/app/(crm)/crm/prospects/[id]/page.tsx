@@ -75,7 +75,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
 
       <div className="grid gap-space-lg lg:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-space-lg">
-          <Panel icon="swap_horiz" title="Avancement">
+          <Panel icon="swap_horiz" accent="indigo" title="Avancement">
             {lead.stage === "closed" && deal && (
               <div className="flex flex-wrap items-center gap-space-md">
                 <Badge tone="success">Conclu</Badge>
@@ -106,18 +106,18 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
           <LeadSearchPanel key={JSON.stringify(savedSearch)} leadId={lead.id} clientName={lead.fullName} phone={lead.phone} initial={savedSearch} listings={matchable} />
 
           {lead.message && (
-            <Panel icon="format_quote" title="Message reçu">
+            <Panel icon="format_quote" accent="sky" title="Message reçu">
               <p className="whitespace-pre-line font-body-md text-body-md text-on-surface-variant">{lead.message}</p>
             </Panel>
           )}
 
           {lead.phone && (
-            <Panel icon="chat" iconClassName="text-secondary" title="Messages WhatsApp">
+            <Panel icon="chat" accent="emerald" title="Messages WhatsApp">
               <WhatsappComposer leadId={lead.id} phone={lead.phone} messages={composed.messages} />
             </Panel>
           )}
 
-          <Panel icon="task_alt" title="Tâches">
+          <Panel icon="task_alt" accent="amber" title="Tâches">
             {orderedTasks.length > 0 && (
               <ul className="mb-space-md divide-y divide-outline-variant/40">
                 {orderedTasks.map((task) => (
@@ -128,11 +128,11 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
             <TaskForm todayKey={todayKey} leadId={lead.id} />
           </Panel>
 
-          <Panel icon="history" title="Journal des échanges">
+          <Panel icon="history" accent="violet" title="Journal des échanges">
             <LeadActivity leadId={lead.id} activities={activities} nowIso={now.toISOString()} />
           </Panel>
 
-          <Panel icon="event" title="Rendez-vous" trailing={<ButtonLink href={`/crm/rendez-vous?prospect=${lead.id}#nouveau`} size="sm" variant="secondary">Ajouter</ButtonLink>}>
+          <Panel icon="event" accent="orange" title="Rendez-vous" trailing={<ButtonLink href={`/crm/rendez-vous?prospect=${lead.id}#nouveau`} size="sm" variant="secondary">Ajouter</ButtonLink>}>
             {appointments.length === 0 ? (
               <p className="font-body-md text-body-md text-on-surface-variant">Aucun rendez-vous avec ce client.</p>
             ) : (
@@ -166,7 +166,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
         </div>
 
         <div className="min-w-0 space-y-space-lg">
-          <Panel icon="contact_phone" title="Contact">
+          <Panel icon="contact_phone" accent="teal" title="Contact">
             <p className="font-body-md text-body-md text-on-surface">{lead.phone || "Téléphone non renseigné"}</p>
             {lead.email && <p className="font-body-md text-body-md text-on-surface-variant">{lead.email}</p>}
             <div className="mt-space-md grid grid-cols-2 gap-space-sm">
@@ -186,7 +186,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
           </Panel>
 
           {listing && (
-            <Panel icon="home_work" title="Bien concerné">
+            <Panel icon="home_work" accent="emerald" title="Bien concerné">
               <Link href={`/crm/biens/${listing.ref}/modifier`} className="flex items-center gap-space-sm hover:underline">
                 <ListingThumb url={listing.photoUrl} alt={listing.photoAlt} />
                 <span className="min-w-0">

@@ -37,7 +37,7 @@ export default async function TodayPage() {
           </Panel>
 
           {view.overdue.length > 0 && (
-            <Panel icon="alarm" iconClassName="text-error" title={`En retard (${view.overdue.length})`}>
+            <Panel icon="alarm" accent="rose" title={`En retard (${view.overdue.length})`}>
               <ul className="divide-y divide-outline-variant/40">
                 {view.overdue.map(({ task, lead }) => (
                   <TaskRow key={task.id} task={task} todayKey={view.dayKey} lead={lead} />
@@ -46,7 +46,7 @@ export default async function TodayPage() {
             </Panel>
           )}
 
-          <Panel icon="today" title={`À faire aujourd'hui (${view.dueToday.length})`}>
+          <Panel icon="today" accent="amber" title={`À faire aujourd'hui (${view.dueToday.length})`}>
             {view.dueToday.length === 0 ? (
               <p className="font-body-md text-body-md text-on-surface-variant">Aucune tâche prévue aujourd'hui. Ajoutez-en une ci-dessus ou traitez vos nouveaux prospects.</p>
             ) : (
@@ -58,7 +58,7 @@ export default async function TodayPage() {
             )}
           </Panel>
 
-          <Panel icon="event" title={`Visites du jour (${view.visits.length})`} trailing={<Link href="/crm/rendez-vous" className="font-label-md text-label-md text-action hover:underline">Agenda</Link>}>
+          <Panel icon="event" accent="orange" title={`Visites du jour (${view.visits.length})`} trailing={<Link href="/crm/rendez-vous" className="font-label-md text-label-md text-action hover:underline">Agenda</Link>}>
             {view.visits.length === 0 ? (
               <p className="font-body-md text-body-md text-on-surface-variant">Pas de visite aujourd'hui.</p>
             ) : (
@@ -108,7 +108,7 @@ function ContactButtons({ phone, message }: { phone: string; message: string }) 
 
 function NewLeadsPanel({ view }: { view: TodayView }) {
   return (
-    <Panel icon="mark_email_unread" title={`Nouveaux prospects à contacter (${view.newLeads.length})`}>
+    <Panel icon="mark_email_unread" accent="indigo" title={`Nouveaux prospects à contacter (${view.newLeads.length})`}>
       {view.newLeads.length === 0 ? (
         <p className="font-body-md text-body-md text-on-surface-variant">Tous vos nouveaux prospects ont été contactés.</p>
       ) : (
@@ -141,7 +141,7 @@ function NewLeadsPanel({ view }: { view: TodayView }) {
 
 function CoolingPanel({ view }: { view: TodayView }) {
   return (
-    <Panel icon="mode_cool" title={`À relancer (${view.cooling.length})`}>
+    <Panel icon="mode_cool" accent="sky" title={`À relancer (${view.cooling.length})`}>
       {view.cooling.length === 0 ? (
         <p className="font-body-md text-body-md text-on-surface-variant">Aucun prospect ne refroidit. Beau travail.</p>
       ) : (

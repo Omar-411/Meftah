@@ -152,11 +152,13 @@ export function AmenitiesSection({ draft, patch }: SectionProps) {
               aria-pressed={active}
               onClick={() => toggle(amenity.id)}
               className={cn(
-                "flex items-center gap-1.5 rounded-full px-space-md py-1.5 font-label-md text-label-md transition-colors",
-                active ? "bg-primary-container text-on-primary" : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high",
+                "flex items-center gap-1.5 rounded-full border px-space-md py-1.5 font-label-md text-label-md transition-colors",
+                active
+                  ? "border-violet-500 bg-violet-500 text-white shadow-sm shadow-violet-500/30"
+                  : "border-outline-variant/50 bg-surface-container-lowest text-on-surface-variant hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700",
               )}
             >
-              <Icon name={amenity.icon} className="text-[18px]" />
+              <Icon name={active ? "check" : amenity.icon} className="text-[18px]" />
               {amenity.label}
             </button>
           </li>

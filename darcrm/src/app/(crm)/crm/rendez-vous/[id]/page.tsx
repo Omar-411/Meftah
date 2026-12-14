@@ -98,7 +98,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
         </Panel>
 
         <div className="space-y-space-lg">
-          <Panel icon={APPOINTMENT_KIND_ICONS[appointment.kind]} title="Détails">
+          <Panel icon={APPOINTMENT_KIND_ICONS[appointment.kind]} accent="orange" title="Détails">
             <dl className="space-y-space-md">
               {facts.map((fact) => (
                 <div key={fact.label} className="flex gap-space-sm">
@@ -113,7 +113,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
           </Panel>
 
           {leadPhone && (
-            <Panel icon="contact_phone" title="Contacter">
+            <Panel icon="contact_phone" accent="teal" title="Contacter">
               <p className="mb-space-md font-body-md text-body-md text-on-surface">{leadPhone}</p>
               <div className="grid grid-cols-2 gap-space-sm">
                 <ButtonLink href={telLink(leadPhone)} variant="secondary" size="sm">

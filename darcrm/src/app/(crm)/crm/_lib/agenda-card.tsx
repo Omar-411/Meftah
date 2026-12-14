@@ -37,14 +37,15 @@ function TodayAgenda({ items, upcoming, now }: { items: readonly AgendaItem[]; u
   const showUpcoming = items.length === 0 && upcoming.length > 0;
   const list = showUpcoming ? upcoming : items;
   return (
-    <section aria-label="Agenda du jour" className="card w-full p-space-md sm:w-80">
+    <section aria-label="Agenda du jour" className="card relative w-full overflow-hidden p-space-md sm:w-80">
+      <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-orange-500 to-orange-300" />
       <div className="mb-space-sm flex items-center justify-between gap-space-sm">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-container-low">
-            <Icon name="today" className="text-[18px] text-primary" />
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-100">
+            <Icon name="today" className="text-[18px] text-orange-700" />
           </span>
           <h2 className="font-label-md text-label-md font-semibold text-on-surface">{showUpcoming ? "Prochains rendez-vous" : "Agenda du jour"}</h2>
-          {items.length > 0 && <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white">{items.length}</span>}
+          {items.length > 0 && <span className="rounded-full bg-orange-500 px-2 py-0.5 text-[11px] font-semibold text-white">{items.length}</span>}
         </div>
         <Link href="/crm/rendez-vous" className="font-label-sm text-label-sm text-action hover:underline">Semaine</Link>
       </div>

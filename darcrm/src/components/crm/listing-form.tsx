@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
+import { cn } from "@/lib/cn";
+import { ACCENT, qualityAccent, type Accent } from "@/components/ui/accent";
 import { deleteListingAction, saveListingAction } from "@/app/actions/crm";
 import { statusLabel, type ListingStatus, type Visibility } from "@/domain/listing/catalog";
 import { completenessPercent, isPubliclyVisible, toPublicListing, type Listing } from "@/domain/listing/listing";
@@ -27,6 +29,24 @@ interface ListingFormProps {
   agentOptions: ReadonlyArray<{ id: string; label: string }>;
 }
 
+/** Form sections after "Visibilité", each with its own colour; also drives the jump links in the side column. */
+const FORM_SECTIONS: ReadonlyArray<{
+  id: string;
+  icon: string;
+  accent: Accent;
+  title: string;
+  short?: string;
+  subtitle?: string;
+  Body: (props: SectionProps) => ReactNode;
+}> = [
+  { id: "annonce", icon: "edit_note", accent: "indigo", title: "L'annonce", Body: BasicsSection },
+  { id: "prix", icon: "payments", accent: "amber", title: "Prix et localisation", short: "Prix et lieu", Body: PriceLocationSection },
+  { id: "caracteristiques", icon: "straighten", accent: "teal", title: "Caractéristiques", Body: FeaturesSection },
+  { id: "equipements", icon: "deck", accent: "violet", title: "Équipements", Body: AmenitiesSection },
+  { id: "photos", icon: "photo_library", accent: "rose", title: "Photos", Body: PhotosSection },
+  { id: "interne", icon: "lock", accent: "orange", title: "Informations internes", short: "Interne", subtitle: "Visibles uniquement par l'équipe.", Body: InternalSection },
+];
+
 const VISIBILITY_OPTIONS: ReadonlyArray<{ value: Visibility; label: string; dotClassName: string }> = [
   { value: "draft", label: "Brouillon", dotClassName: "bg-outline" },
   { value: "published", label: "Publié sur le site", dotClassName: "bg-secondary" },
@@ -42,13 +62,15 @@ export function ListingForm({ initial, agentOptions }: ListingFormProps) {
   const section: SectionProps = { draft, errors, patch };
   const isNew = draft.id === "";
   const live = isPubliclyVisible(draft);
+  const completeness = completenessPercent(draft);
+  const quality = qualityAccent(completeness);
 
   return (
     <form action={action} className="grid gap-space-lg lg:grid-cols-[1fr_340px]">
       <input type="hidden" name="payload" value={JSON.stringify(draft)} />
 
       <div className="min-w-0 space-y-space-lg">
-        <SectionCard icon="visibility" title="Visibilité" subtitle="Le CRM est la source de vérité : le site public suit vos choix instantanément.">
+        <SectionCard id="visibilite" icon="visibility" accent="sky" title="Visibilité" subtitle="Le CRM est la source de vérité : le site public suit vos choix instantanément.">
           <div className="grid gap-space-md sm:grid-cols-2">
             <Field label="Sur le site" htmlFor="visibility">
               <Segmented<Visibility> label="Visibilité" fullWidth value={draft.visibility} options={VISIBILITY_OPTIONS} onChange={(visibility) => patch({ visibility })} />
@@ -72,17 +94,35 @@ export function ListingForm({ initial, agentOptions }: ListingFormProps) {
           )}
         </SectionCard>
 
-        <SectionCard icon="edit_note" title="L'annonce"><BasicsSection {...section} /></SectionCard>
-        <SectionCard icon="payments" title="Prix et localisation"><PriceLocationSection {...section} /></SectionCard>
-        <SectionCard icon="straighten" title="Caractéristiques"><FeaturesSection {...section} /></SectionCard>
-        <SectionCard icon="deck" title="Équipements"><AmenitiesSection {...section} /></SectionCard>
-        <SectionCard icon="photo_library" title="Photos"><PhotosSection {...section} /></SectionCard>
-        <SectionCard icon="lock" title="Informations internes" subtitle="Visibles uniquement par l'équipe."><InternalSection {...section} /></SectionCard>
+        {FORM_SECTIONS.map(({ id, icon, accent, title, subtitle, Body }) => (
+          <SectionCard key={id} id={id} icon={icon} accent={accent} title={title} subtitle={subtitle}>
+            <Body {...section} />
+          </SectionCard>
+        ))}
       </div>
 
       <aside className="space-y-space-md lg:sticky lg:top-[88px] lg:self-start">
-        <div className="card p-space-md">
-          <p className="mb-space-sm font-label-md text-label-md font-semibold text-on-surface">Aperçu sur le site</p>
+        <nav aria-label="Sections du formulaire" className="card hidden p-space-sm lg:block">
+          <ul className="grid grid-cols-2 gap-1">
+            {[{ id: "visibilite", icon: "visibility", accent: "sky" as Accent, title: "Visibilité", short: undefined as string | undefined }, ...FORM_SECTIONS].map((item) => (
+              <li key={item.id}>
+                <a href={`#${item.id}`} className="flex items-center gap-2 rounded-lg px-2 py-1.5 font-label-md text-label-md text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface">
+                  <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md", ACCENT[item.accent].tile)}>
+                    <Icon name={item.icon} className="text-[15px]" />
+                  </span>
+                  <span className="truncate">{item.short ?? item.title}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="card relative overflow-hidden p-space-md">
+          <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-module to-module/30" />
+          <p className="mb-space-sm flex items-center gap-1.5 font-label-md text-label-md font-semibold text-on-surface">
+            <Icon name="preview" className="text-[18px] text-module" />
+            Aperçu sur le site
+          </p>
           <div className="pointer-events-none">
             <ListingCard
               listing={toPublicListing({ ...draft, title: draft.title || "Titre de l'annonce", slug: draft.slug || "apercu" })}
@@ -95,11 +135,14 @@ export function ListingForm({ initial, agentOptions }: ListingFormProps) {
           <div className="mt-space-sm">
             <div className="mb-1 flex justify-between font-label-sm text-label-sm text-on-surface-variant">
               <span>Qualité de l'annonce</span>
-              <span>{completenessPercent(draft)}%</span>
+              <span className={cn("font-bold", ACCENT[quality].text)}>{completeness}%</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-surface-container-low">
-              <div className="h-full rounded-full bg-secondary transition-all" style={{ width: `${completenessPercent(draft)}%` }} />
+              <div className={cn("h-full rounded-full transition-all", ACCENT[quality].bar)} style={{ width: `${completeness}%` }} />
             </div>
+            {completeness < 80 && (
+              <p className="mt-1 font-label-sm text-label-sm text-on-surface-variant">Ajoutez photos, description et caractéristiques pour mieux ressortir.</p>
+            )}
           </div>
         </div>
 

@@ -5,6 +5,7 @@ import type { FormState } from "@/lib/form-state";
 import { formatAmount } from "@/domain/shared/format";
 import { cn } from "@/lib/cn";
 import { announce } from "@/lib/toast";
+import { ACCENT, type Accent } from "./accent";
 import { Icon } from "./icon";
 import { Dropdown, type DropdownProps } from "./dropdown";
 
@@ -189,23 +190,31 @@ export function FormMessage({ state, inlineSuccess = false }: { state: FormState
 }
 
 export function SectionCard({
+  id,
   icon,
+  accent = "module",
   title,
   subtitle,
   aside,
   children,
 }: {
+  /** Anchor for in-page navigation (scroll-margin keeps it clear of the sticky top bar). */
+  id?: string;
   icon: string;
+  /** Strip + icon tile colour; defaults to the page's module colour. */
+  accent?: Accent;
   title: string;
   subtitle?: string;
   aside?: ReactNode;
   children: ReactNode;
 }) {
+  const colors = ACCENT[accent];
   return (
-    <section className="card p-space-lg">
-      <div className="mb-space-md flex items-center justify-between gap-space-sm">
+    <section id={id} className="card relative scroll-mt-24 overflow-hidden p-space-lg">
+      <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1 bg-gradient-to-b", colors.strip)} />
+      <div className="mb-space-md flex items-center justify-between gap-space-sm border-b border-outline-variant/30 pb-space-md">
         <div className="flex items-center gap-space-sm">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-container-low text-primary">
+          <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", colors.tile)}>
             <Icon name={icon} className="text-[20px]" />
           </span>
           <div>

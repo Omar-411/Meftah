@@ -14,6 +14,8 @@ import { SelectInput, TextInput } from "@/components/ui/form";
 import { CollapsibleFilters } from "@/components/ui/collapsible-filters";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
+import { ACCENT, ACCENT_SURFACE, STAGE_ACCENTS, STAGE_ICONS } from "@/components/ui/accent";
+import { Avatar } from "@/components/ui/avatar";
 import { loadOrRedirect, requireStaffPage } from "../_lib/guard";
 
 export const metadata: Metadata = { title: "Prospects" };
@@ -39,7 +41,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Search
     <Link
       href={href}
       aria-current={view === value ? "page" : undefined}
-      className={cn("flex items-center gap-1.5 rounded-md px-space-md py-1.5 font-label-md text-label-md", view === value ? "bg-surface-container-lowest font-semibold text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface")}
+      className={cn("flex items-center gap-1.5 rounded-md px-space-md py-1.5 font-label-md text-label-md", view === value ? "bg-surface-container-lowest font-semibold text-module shadow-sm" : "text-on-surface-variant hover:text-on-surface")}
     >
       <Icon name={icon} className="text-[18px]" />
       {label}
@@ -66,7 +68,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Search
       />
 
       <CollapsibleFilters activeCount={[q, stage, agentId].filter(Boolean).length} className="mb-space-md">
-      <form method="get" className="grid gap-space-sm card p-space-md sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto]">
+      <form method="get" className="card relative grid gap-space-sm overflow-hidden p-space-md sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto]">
+        <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-module to-module/30" />
         {view === "list" && <input type="hidden" name="vue" value="liste" />}
         <TextInput name="q" placeholder="Nom, téléphone ou e-mail" defaultValue={q} aria-label="Rechercher un prospect" />
         <SelectInput name="etape" defaultValue={stage ?? ""} aria-label="Étape">
@@ -101,20 +104,38 @@ export default async function LeadsPage({ searchParams }: { searchParams: Search
         />
       ) : view === "board" ? (
         <div className="-mx-space-md overflow-x-auto px-space-md pb-space-sm">
-          <div className="grid min-w-[1180px] grid-cols-6 gap-space-sm">
-            {LEAD_STAGES.map((value) => (
-              <section key={value} aria-label={STAGE_LABELS[value]} className="rounded-xl bg-surface-container-low p-space-sm">
-                <h2 className="mb-space-sm flex items-center justify-between px-1 font-label-md text-label-md font-semibold text-on-surface">
-                  {STAGE_LABELS[value]}
-                  <span className="rounded-full bg-surface-container-lowest px-2 font-label-sm text-label-sm text-on-surface-variant">{grouped[value].length}</span>
-                </h2>
-                <div className="space-y-space-sm">
-                  {grouped[value].map((card) => (
-                    <LeadCard key={card.lead.id} data={card} now={now} showAgent={isAdmin} />
-                  ))}
-                </div>
-              </section>
-            ))}
+          <div className="grid min-w-[1240px] grid-cols-6 gap-space-md">
+            {LEAD_STAGES.map((value) => {
+              const accent = STAGE_ACCENTS[value];
+              const colors = ACCENT[accent];
+              const count = grouped[value].length;
+              return (
+                <section key={value} aria-label={STAGE_LABELS[value]} className={cn("flex flex-col rounded-2xl p-space-sm", ACCENT_SURFACE[accent].soft)}>
+                  <h2 className="relative mb-space-sm flex items-center gap-2 overflow-hidden rounded-xl bg-surface-container-lowest px-space-sm py-2.5 shadow-sm">
+                    <span aria-hidden className={cn("absolute inset-x-0 top-0 h-1 bg-gradient-to-r", colors.strip)} />
+                    <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", colors.tile)}>
+                      <Icon name={STAGE_ICONS[value]} className="text-[17px]" />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-label-md text-[13px] font-semibold text-on-surface">{STAGE_LABELS[value]}</span>
+                    <span className={cn("flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold", count > 0 ? colors.solid : "bg-surface-container-low text-on-surface-variant")}>
+                      {count}
+                    </span>
+                  </h2>
+                  {count === 0 ? (
+                    <p className="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-outline-variant/50 px-space-sm py-space-xl text-center font-label-sm text-label-sm text-on-surface-variant">
+                      <Icon name={STAGE_ICONS[value]} className={cn("text-[24px] opacity-60", colors.text)} />
+                      Aucun prospect
+                    </p>
+                  ) : (
+                    <div className="space-y-space-sm">
+                      {grouped[value].map((card) => (
+                        <LeadCard key={card.lead.id} data={card} now={now} showAgent={isAdmin} />
+                      ))}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
           </div>
         </div>
       ) : (
@@ -122,7 +143,14 @@ export default async function LeadsPage({ searchParams }: { searchParams: Search
           <ul className="divide-y divide-outline-variant/30">
             {cards.map(({ lead, listing, agentName }) => (
               <li key={lead.id}>
-                <Link href={`/crm/prospects/${lead.id}`} className="flex flex-wrap items-center gap-space-md px-space-md py-space-sm hover:bg-surface-container-low">
+                <Link
+                  href={`/crm/prospects/${lead.id}`}
+                  className={cn(
+                    "flex flex-wrap items-center gap-space-md border-l-4 px-space-md py-space-md transition-colors hover:bg-module/[0.04]",
+                    ACCENT_SURFACE[STAGE_ACCENTS[lead.stage]].edge,
+                  )}
+                >
+                  <Avatar name={lead.fullName} size={36} />
                   <span className="min-w-[200px] flex-1">
                     <span className="block font-label-md text-label-md font-semibold text-on-surface">{lead.fullName}</span>
                     <span className="block truncate font-body-sm text-body-sm text-on-surface-variant">{listing ? `${listing.ref} · ${listing.title}` : lead.message || lead.phone}</span>

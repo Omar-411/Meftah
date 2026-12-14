@@ -26,6 +26,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { TextInput } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { Pagination } from "@/components/ui/pagination";
+import { ACCENT, qualityAccent } from "@/components/ui/accent";
+import { cn } from "@/lib/cn";
 import { requireStaffPage, loadOrRedirect } from "../_lib/guard";
 
 export const metadata: Metadata = { title: "Biens" };
@@ -83,7 +85,8 @@ export default async function ListingsAdminPage({ searchParams }: { searchParams
       />
 
       <CollapsibleFilters activeCount={Object.values(query).filter(Boolean).length + (period ? 1 : 0)} className="mb-space-md">
-      <form method="get" className="card grid gap-space-sm p-space-md sm:grid-cols-2 lg:grid-cols-4">
+      <form method="get" className="card relative grid gap-space-sm overflow-hidden p-space-md sm:grid-cols-2 lg:grid-cols-4">
+        <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-module to-module/30" />
         <TextInput name="q" placeholder="Réf., titre ou quartier" defaultValue={query.q} aria-label="Rechercher un bien" />
         <AutoSubmitSelect name="type" defaultValue={query.transaction ?? ""} aria-label="Transaction">
           <option value="">Vente et location</option>
@@ -122,9 +125,9 @@ export default async function ListingsAdminPage({ searchParams }: { searchParams
       </form>
       </CollapsibleFilters>
 
-      <p className="mb-space-sm font-label-md text-label-md text-on-surface-variant">
-        {pluralize(result.total, "bien")}
-        {result.total > result.pageSize && ` · ${firstShown}–${firstShown + listings.length - 1} affichés`}
+      <p className="mb-space-sm flex items-center gap-2 font-label-md text-label-md text-on-surface-variant">
+        <span className="rounded-full bg-module/10 px-2.5 py-0.5 font-semibold text-module">{pluralize(result.total, "bien")}</span>
+        {result.total > result.pageSize && `${firstShown}–${firstShown + listings.length - 1} affichés`}
       </p>
 
       {listings.length === 0 ? (
@@ -139,32 +142,74 @@ export default async function ListingsAdminPage({ searchParams }: { searchParams
           <ul className="divide-y divide-outline-variant/30">
             {listings.map((listing) => {
               const shown = sort === "updated" ? listing.updatedAt : listing.createdAt;
+              const completeness = completenessPercent(listing);
+              const quality = ACCENT[qualityAccent(completeness)];
+              const sale = listing.transaction === "sale";
               return (
-                <li key={listing.id} className="flex flex-wrap items-center gap-space-md px-space-md py-space-sm transition-colors hover:bg-surface-container-low/60">
-                  <Link href={`/crm/biens/${listing.ref}/modifier`} className="flex min-w-[260px] flex-1 items-center gap-space-md">
-                    <ListingThumb url={listing.photos[0]?.url ?? null} alt={listing.photos[0]?.alt ?? listing.title} />
-                    <span className="min-w-0">
-                      <span className="block truncate font-label-md text-label-md font-semibold text-on-surface">{listing.title || "Sans titre"}</span>
-                      <span className="block truncate font-body-sm text-body-sm text-on-surface-variant">
-                        {listing.ref} · {PROPERTY_TYPE_LABELS[listing.propertyType]} · {TRANSACTION_LABELS[listing.transaction]} · {listing.district ? `${listing.district}, ` : ""}
-                        {cityLabel(listing.cityId)}
+                <li
+                  key={listing.id}
+                  className="group relative flex flex-wrap items-center gap-x-space-lg gap-y-space-sm px-space-md py-space-md transition-colors hover:bg-module/[0.04]"
+                >
+                  {/* Module-coloured edge on hover. */}
+                  <span aria-hidden className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-module opacity-0 transition-opacity group-hover:opacity-100" />
+
+                  <Link href={`/crm/biens/${listing.ref}/modifier`} className="flex min-w-0 flex-1 basis-[340px] items-center gap-space-md">
+                    <span className="relative shrink-0">
+                      <ListingThumb url={listing.photos[0]?.url ?? null} alt={listing.photos[0]?.alt ?? listing.title} className="h-20 w-28 rounded-xl" />
+                      <span
+                        className={cn(
+                          "absolute left-1.5 top-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm",
+                          sale ? "bg-indigo-500" : "bg-teal-500",
+                        )}
+                      >
+                        {TRANSACTION_LABELS[listing.transaction]}
+                      </span>
+                    </span>
+                    <span className="min-w-0 space-y-1">
+                      <span className="block truncate font-label-md text-[14px] font-semibold text-on-surface group-hover:text-module">{listing.title || "Sans titre"}</span>
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-body-sm text-body-sm text-on-surface-variant">
+                        <span className="rounded-md bg-surface-container-low px-1.5 py-0.5 font-mono text-[11px] font-semibold text-on-surface">{listing.ref}</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Icon name="home_work" className="text-[15px] text-outline" />
+                          {PROPERTY_TYPE_LABELS[listing.propertyType]}
+                        </span>
+                        <span className="inline-flex min-w-0 items-center gap-1">
+                          <Icon name="location_on" className="text-[15px] text-outline" />
+                          <span className="truncate">{listing.district ? `${listing.district}, ` : ""}{cityLabel(listing.cityId)}</span>
+                        </span>
+                      </span>
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <VisibilityBadge visibility={listing.visibility} />
+                        <ListingStatusBadge status={listing.status} transaction={listing.transaction} />
+                        <span
+                          className="inline-flex items-center gap-1 font-label-sm text-label-sm text-on-surface-variant"
+                          title={`Ajouté le ${formatLongDateFr(new Date(listing.createdAt))} à ${formatTimeFr(new Date(listing.createdAt))} · modifié le ${formatLongDateFr(new Date(listing.updatedAt))}`}
+                        >
+                          <Icon name="schedule" className="text-[14px]" />
+                          {sort === "updated" ? "Modifié" : "Ajouté"} {formatSinceFr(shown, now)}
+                        </span>
                       </span>
                     </span>
                   </Link>
-                  <Amount value={listing.price} className="w-36 text-[16px]" />
-                  <span className="flex items-center gap-1.5">
-                    <VisibilityBadge visibility={listing.visibility} />
-                    <ListingStatusBadge status={listing.status} transaction={listing.transaction} />
+
+                  <span className="w-36 shrink-0">
+                    <Amount value={listing.price} className="text-[17px]" />
+                    <span className="block font-label-sm text-label-sm text-on-surface-variant">{sale ? "Prix de vente" : "Loyer / mois"}</span>
                   </span>
-                  <span
-                    className="hidden w-32 font-label-sm text-label-sm text-on-surface-variant lg:block"
-                    title={`Ajouté le ${formatLongDateFr(new Date(listing.createdAt))} à ${formatTimeFr(new Date(listing.createdAt))} · modifié le ${formatLongDateFr(new Date(listing.updatedAt))}`}
-                  >
-                    <span className="block">{sort === "updated" ? "Modifié" : "Ajouté"}</span>
-                    <span className="block font-semibold text-on-surface">{formatSinceFr(shown, now)}</span>
+
+                  <span className="hidden w-24 shrink-0 md:block" title="Qualité de l'annonce">
+                    <span className="mb-1 flex items-center justify-between font-label-sm text-label-sm">
+                      <span className="text-on-surface-variant">Qualité</span>
+                      <span className={cn("font-bold", quality.text)}>{completeness}%</span>
+                    </span>
+                    <span className="block h-1.5 overflow-hidden rounded-full bg-surface-container-low">
+                      <span className={cn("block h-full rounded-full", quality.bar)} style={{ width: `${completeness}%` }} />
+                    </span>
                   </span>
-                  <span className="hidden w-12 text-right font-label-sm text-label-sm text-on-surface-variant md:block" title="Qualité de l'annonce">{completenessPercent(listing)}%</span>
-                  <ListingRowActions id={listing.id} listingRef={listing.ref} title={listing.title || "Sans titre"} visibility={listing.visibility} status={listing.status} />
+
+                  <span className="ml-auto shrink-0">
+                    <ListingRowActions id={listing.id} listingRef={listing.ref} title={listing.title || "Sans titre"} visibility={listing.visibility} status={listing.status} />
+                  </span>
                 </li>
               );
             })}

@@ -11,6 +11,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { MonthlyBarChart } from "@/components/ui/bar-chart";
 import { Icon } from "@/components/ui/icon";
 import { Panel } from "@/components/ui/panel";
+import { ACCENT, STAGE_ACCENTS } from "@/components/ui/accent";
+import { cn } from "@/lib/cn";
 import { AgendaCard } from "./_lib/agenda-card";
 import { loadOrRedirect, requireStaffPage } from "./_lib/guard";
 
@@ -36,10 +38,10 @@ export default async function DashboardPage() {
 function AdminStats({ overview }: { overview: AdminOverview }) {
   return (
     <div className="grid grid-cols-2 gap-space-md lg:grid-cols-4">
-      <StatCard icon="public" label="Biens en ligne" value={String(overview.listings.published)} hint={`${overview.listings.drafts} brouillon(s) · ${overview.listings.reserved} réservé(s)`} href="/crm/biens" />
-      <StatCard icon="groups" label="Prospects ouverts" value={String(overview.openLeads)} hint={`${overview.unattendedLeads.length} sans réponse > 24 h`} href="/crm/prospects" />
-      <StatCard icon="event" label="Visites cette semaine" value={String(overview.visitsThisWeek)} href="/crm/rendez-vous" />
-      <StatCard icon="payments" label="Commissions du mois" value={`${formatAmountCompact(overview.monthDeals.commission)} TND`} hint={`${pluralize(overview.monthDeals.count, "vente")} · ${formatAmountCompact(overview.monthDeals.volume)} TND`} />
+      <StatCard accent="emerald" icon="public" label="Biens en ligne" value={String(overview.listings.published)} hint={`${overview.listings.drafts} brouillon(s) · ${overview.listings.reserved} réservé(s)`} href="/crm/biens" />
+      <StatCard accent="indigo" icon="groups" label="Prospects ouverts" value={String(overview.openLeads)} hint={`${overview.unattendedLeads.length} sans réponse > 24 h`} href="/crm/prospects" />
+      <StatCard accent="orange" icon="event" label="Visites cette semaine" value={String(overview.visitsThisWeek)} href="/crm/rendez-vous" />
+      <StatCard accent="amber" icon="payments" label="Commissions du mois" value={`${formatAmountCompact(overview.monthDeals.commission)} TND`} hint={`${pluralize(overview.monthDeals.count, "vente")} · ${formatAmountCompact(overview.monthDeals.volume)} TND`} />
     </div>
   );
 }
@@ -47,17 +49,20 @@ function AdminStats({ overview }: { overview: AdminOverview }) {
 function AgentStats({ data }: { data: AgentDashboard }) {
   return (
     <div className="grid grid-cols-2 gap-space-md lg:grid-cols-4">
-      <StatCard icon="groups" label="Prospects actifs" value={String(data.activeLeads)} hint={`${data.hotLeads} en négociation`} href="/crm/prospects" />
-      <StatCard icon="event" label="Visites aujourd'hui" value={String(data.visitsToday)} hint={`${data.visitsThisWeek} cette semaine`} href="/crm/rendez-vous" />
-      <StatCard icon="payments" label="Commission du mois" value={`${formatAmountCompact(data.monthDeals.commission)} TND`} hint={pluralize(data.monthDeals.count, "vente")} />
-      <div className="card p-space-md">
-        <div className="flex items-center gap-2 text-on-surface-variant">
-          <Icon name="flag" className="text-[20px] text-primary" />
-          <span className="font-label-md text-label-md">Objectif du mois</span>
+      <StatCard accent="indigo" icon="groups" label="Prospects actifs" value={String(data.activeLeads)} hint={`${data.hotLeads} en négociation`} href="/crm/prospects" />
+      <StatCard accent="orange" icon="event" label="Visites aujourd'hui" value={String(data.visitsToday)} hint={`${data.visitsThisWeek} cette semaine`} href="/crm/rendez-vous" />
+      <StatCard accent="amber" icon="payments" label="Commission du mois" value={`${formatAmountCompact(data.monthDeals.commission)} TND`} hint={pluralize(data.monthDeals.count, "vente")} />
+      <div className="card relative overflow-hidden p-space-md">
+        <span aria-hidden className={cn("absolute inset-x-0 top-0 h-1 bg-gradient-to-r", ACCENT.violet.strip)} />
+        <div className="flex items-center justify-between gap-space-sm">
+          <span className="font-label-md text-label-md text-on-surface-variant">Objectif du mois</span>
+          <span className={cn("flex h-10 w-10 items-center justify-center rounded-xl", ACCENT.violet.tile)}>
+            <Icon name="flag" className="text-[20px]" />
+          </span>
         </div>
         <p className="mt-space-sm font-currency-display text-[28px] font-bold leading-none text-on-surface">{data.goal.percent}%</p>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-container-low">
-          <div className="h-full rounded-full bg-secondary" style={{ width: `${data.goal.percent}%` }} />
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-violet-100">
+          <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-violet-400" style={{ width: `${data.goal.percent}%` }} />
         </div>
         <p className="mt-1 font-label-sm text-label-sm text-on-surface-variant">{data.goal.closed} / {data.goal.target} ventes</p>
       </div>
@@ -72,18 +77,21 @@ function AdminSection({ overview }: { overview: AdminOverview }) {
       <AdminStats overview={overview} />
 
       <div className="grid gap-space-lg lg:grid-cols-2">
-        <Panel icon="bar_chart" title="Ventes sur 6 mois">
+        <Panel icon="bar_chart" accent="emerald" title="Ventes sur 6 mois">
           <MonthlyBarChart buckets={overview.monthly} />
         </Panel>
-        <Panel icon="filter_alt" title="Pipeline de l'agence">
+        <Panel icon="filter_alt" accent="indigo" title="Pipeline de l'agence">
           <ul className="space-y-space-sm">
             {LEAD_STAGES.map((stage) => (
               <li key={stage} className="flex items-center gap-space-sm">
-                <span className="w-32 shrink-0 font-label-md text-label-md text-on-surface-variant">{STAGE_LABELS[stage]}</span>
-                <span className="h-3 flex-1 overflow-hidden rounded-full bg-surface-container-low">
-                  <span className="block h-full rounded-full bg-primary-container" style={{ width: `${(overview.pipeline[stage] / maxStage) * 100}%` }} />
+                <span className="flex w-36 shrink-0 items-center gap-2 font-label-md text-label-md text-on-surface-variant">
+                  <span className={cn("h-2.5 w-2.5 rounded-full", ACCENT[STAGE_ACCENTS[stage]].bar)} />
+                  {STAGE_LABELS[stage]}
                 </span>
-                <span className="w-6 text-right font-label-md text-label-md font-semibold text-on-surface">{overview.pipeline[stage]}</span>
+                <span className="h-3 flex-1 overflow-hidden rounded-full bg-surface-container-low">
+                  <span className={cn("block h-full rounded-full", ACCENT[STAGE_ACCENTS[stage]].bar)} style={{ width: `${(overview.pipeline[stage] / maxStage) * 100}%` }} />
+                </span>
+                <span className={cn("w-6 text-right font-label-md text-label-md font-semibold", ACCENT[STAGE_ACCENTS[stage]].text)}>{overview.pipeline[stage]}</span>
               </li>
             ))}
           </ul>
@@ -91,7 +99,7 @@ function AdminSection({ overview }: { overview: AdminOverview }) {
       </div>
 
       <div className="grid gap-space-lg lg:grid-cols-[1.4fr_1fr]">
-        <Panel icon="leaderboard" title="Performance des agents" trailing={<Link href="/crm/agents" className="font-label-md text-label-md text-action hover:underline">Détail</Link>}>
+        <Panel icon="leaderboard" accent="violet" title="Performance des agents" trailing={<Link href="/crm/agents" className="font-label-md text-label-md text-action hover:underline">Détail</Link>}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[480px] text-left">
               <thead className="font-label-sm text-label-sm text-on-surface-variant">
@@ -121,7 +129,7 @@ function AdminSection({ overview }: { overview: AdminOverview }) {
           </div>
         </Panel>
 
-        <Panel icon="warning" iconClassName="text-tertiary" title="Prospects sans réponse">
+        <Panel icon="warning" accent="rose" title="Prospects sans réponse">
           {overview.unattendedLeads.length === 0 ? (
             <p className="font-body-md text-body-md text-on-surface-variant">Tous les prospects ont été contactés dans les 24 h.</p>
           ) : (
@@ -150,7 +158,7 @@ function AgentSection({ data, isAdmin }: { data: AgentDashboard; isAdmin: boolea
       <AgentStats data={data} />
 
       <div className="grid gap-space-lg lg:grid-cols-2 xl:grid-cols-3">
-        <Panel icon="checklist" title="À faire">
+        <Panel icon="checklist" accent="amber" title="À faire">
           {data.todos.length === 0 ? (
             <p className="font-body-md text-body-md text-on-surface-variant">Rien d'urgent. Bon travail !</p>
           ) : (
@@ -170,7 +178,7 @@ function AgentSection({ data, isAdmin }: { data: AgentDashboard; isAdmin: boolea
           )}
         </Panel>
 
-        <Panel icon="person_add" title="Nouveaux prospects">
+        <Panel icon="person_add" accent="indigo" title="Nouveaux prospects">
           {data.newLeads.length === 0 ? (
             <p className="font-body-md text-body-md text-on-surface-variant">Aucun nouveau prospect.</p>
           ) : (
@@ -191,7 +199,7 @@ function AgentSection({ data, isAdmin }: { data: AgentDashboard; isAdmin: boolea
           )}
         </Panel>
 
-        <Panel icon="trending_up" title="Biens les plus demandés">
+        <Panel icon="trending_up" accent="teal" title="Biens les plus demandés">
           {data.topListings.length === 0 ? (
             <p className="font-body-md text-body-md text-on-surface-variant">Publiez un bien pour recevoir des demandes.</p>
           ) : (

@@ -17,6 +17,17 @@ const STYLE: Record<ToastKind, { icon: string; bar: string; iconClass: string }>
 function ToastCard({ item }: { item: ToastItem }) {
   const [paused, setPaused] = useState(false);
   const style = STYLE[item.kind];
+  const { onOpen } = item;
+  const message = (
+    <>
+      <span className="block font-label-md text-label-md font-semibold text-on-surface">{item.title}</span>
+      {item.details.map((detail) => (
+        <span key={detail} className="mt-0.5 block font-body-sm text-body-sm text-on-surface-variant">
+          {detail}
+        </span>
+      ))}
+    </>
+  );
 
   useEffect(() => {
     if (paused) return;
@@ -33,23 +44,26 @@ function ToastCard({ item }: { item: ToastItem }) {
     >
       <div className="flex items-start gap-space-sm py-space-sm pl-space-md pr-space-xs">
         <Icon name={style.icon} className={cn("mt-0.5 text-[22px] [font-variation-settings:'FILL'_1]", style.iconClass)} />
-        <div className="min-w-0 flex-1 py-0.5">
-          <p className="font-label-md text-label-md font-semibold text-on-surface">{item.title}</p>
-          {item.details.length > 0 && (
-            <ul className="mt-1 space-y-0.5">
-              {item.details.map((detail) => (
-                <li key={detail} className="font-body-sm text-body-sm text-on-surface-variant">
-                  {detail}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        {onOpen ? (
+          // The ::after covers the whole card, so a click anywhere on it opens the notification.
+          <button
+            type="button"
+            onClick={() => {
+              toast.dismiss(item.id);
+              onOpen();
+            }}
+            className="min-w-0 flex-1 py-0.5 text-left after:absolute after:inset-0 hover:underline"
+          >
+            {message}
+          </button>
+        ) : (
+          <div className="min-w-0 flex-1 py-0.5">{message}</div>
+        )}
         <button
           type="button"
           onClick={() => toast.dismiss(item.id)}
           aria-label="Fermer la notification"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
+          className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
         >
           <Icon name="close" className="text-[18px]" />
         </button>

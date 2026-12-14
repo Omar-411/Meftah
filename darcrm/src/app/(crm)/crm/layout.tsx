@@ -42,7 +42,7 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
       initialCollapsed={cookieStore.get(SIDEBAR_COOKIE)?.value === "collapsed"}
       actions={
         <>
-          <LiveUpdates unread={unread.length} latest={latest ? { id: latest.id, title: latest.title, body: latest.body } : null} />
+          <LiveUpdates unread={unread.length} latest={latest ? { id: latest.id, title: latest.title, body: latest.body, href: latest.href } : null} />
           <NotificationBell notifications={notifications.slice(0, BELL_SIZE)} unread={unread.length} now={now} />
           <form action={logoutAction}>
             <Button type="submit" variant="danger-ghost" size="sm" aria-label="Se déconnecter">

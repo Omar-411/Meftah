@@ -30,6 +30,8 @@ const config: Config = {
       colors: {
         // The one blue for anything clickable in the CRM (buttons, toggles, dropdowns, links); everything else stays neutral.
         action: { DEFAULT: "#2457a6", hover: "#1c4688", soft: "#e8eff9", line: "#a9c3ea" },
+        // Colour of the CRM module being viewed (set as --module by CrmShell from the sidebar entry); decoration only.
+        module: "rgb(var(--module, 23 64 124) / <alpha-value>)",
         surface: "#f8fafc",
         "surface-dim": "#cfd8e5",
         "surface-bright": "#f8fafc",

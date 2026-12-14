@@ -1,11 +1,11 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Icon } from "@/components/ui/icon";
 import { MobileNav } from "./mobile-nav";
-import { currentNavItem, SIDEBAR_COOKIE } from "./nav";
+import { currentNavItem, NAV_ACCENT_RGB, SIDEBAR_COOKIE } from "./nav";
 import { SidebarContent, type ShellProps } from "./sidebar";
 
 interface CrmShellProps {
@@ -29,8 +29,10 @@ export function CrmShell({ shell, initialCollapsed, actions, children }: CrmShel
     document.cookie = `${SIDEBAR_COOKIE}=${next ? "collapsed" : "expanded"}; path=/; max-age=${ONE_YEAR}; samesite=lax`;
   };
 
+  const moduleStyle = page?.accent ? ({ "--module": NAV_ACCENT_RGB[page.accent] } as CSSProperties) : undefined;
+
   return (
-    <div className="min-h-screen bg-surface">
+    <div className="min-h-screen bg-surface" style={moduleStyle}>
       <aside
         className={cn(
           "fixed inset-y-0 left-0 z-30 hidden shadow-xl shadow-primary/10 transition-[width] duration-200 ease-out lg:block",
@@ -54,15 +56,28 @@ export function CrmShell({ shell, initialCollapsed, actions, children }: CrmShel
             <Icon name={collapsed ? "left_panel_open" : "left_panel_close"} className="text-[22px]" />
           </button>
 
-          <div className="flex min-w-0 items-center gap-2">
-            {page && <Icon name={page.icon} className="hidden text-[20px] text-primary sm:block" />}
-            <p className="truncate font-headline-sm text-headline-sm text-on-surface">{page?.label ?? "Espace agence"}</p>
+          <div className="flex min-w-0 items-center gap-2.5">
+            {page && (
+              <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-module/10 text-module sm:flex">
+                <Icon name={page.icon} className="text-[19px]" />
+              </span>
+            )}
+            <p className="truncate font-headline-sm text-headline-sm text-on-surface">
+              {page?.section && <span className="hidden font-normal text-on-surface-variant md:inline">{page.section} / </span>}
+              {page?.label ?? "Espace agence"}
+            </p>
           </div>
 
           <div className="ml-auto flex items-center gap-1">{actions}</div>
+          {/* Module-coloured underline, fading to the right. */}
+          <span aria-hidden className="pointer-events-none absolute inset-x-0 -bottom-px h-0.5 bg-gradient-to-r from-module via-module/40 to-transparent" />
         </header>
 
-        <main className="mx-auto max-w-[1280px] px-space-md py-space-lg lg:px-gutter-desktop">{children}</main>
+        <div className="relative isolate">
+          {/* Soft wash of the module colour behind the top of the page. */}
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-gradient-to-b from-module/[0.07] to-transparent" />
+          <main className="mx-auto max-w-[1280px] px-space-md py-space-lg lg:px-gutter-desktop">{children}</main>
+        </div>
       </div>
     </div>
   );
