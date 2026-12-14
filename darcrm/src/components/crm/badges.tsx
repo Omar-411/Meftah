@@ -34,11 +34,13 @@ export const AppointmentStatusBadge = ({ status, className }: { status: Appointm
 const TEMPERATURE_TONES: Record<LeadTemperature, Tone> = { hot: "danger", warm: "warning", cold: "info" };
 const TEMPERATURE_ICONS: Record<LeadTemperature, string> = { hot: "local_fire_department", warm: "device_thermostat", cold: "ac_unit" };
 
-/** Hot / warm / cold from the prospect's timeline and financing; nothing until the agent has asked. */
-export const TemperatureBadge = ({ temperature, className }: { temperature: LeadTemperature | null; className?: string }) =>
+const TEMPERATURE_SHORT: Record<LeadTemperature, string> = { hot: "Chaud", warm: "Tiède", cold: "Froid" };
+
+/** Hot / warm / cold from the prospect's timeline and financing; nothing until the agent has asked. `short` drops "Client" where space is tight. */
+export const TemperatureBadge = ({ temperature, short = false, className }: { temperature: LeadTemperature | null; short?: boolean; className?: string }) =>
   temperature ? (
     <Badge tone={TEMPERATURE_TONES[temperature]} className={className}>
       <Icon name={TEMPERATURE_ICONS[temperature]} className="mr-0.5 text-[14px]" />
-      {TEMPERATURE_LABELS[temperature]}
+      {short ? TEMPERATURE_SHORT[temperature] : TEMPERATURE_LABELS[temperature]}
     </Badge>
   ) : null;
