@@ -10,6 +10,7 @@ import { Dropdown } from "@/components/ui/dropdown";
 import { Icon } from "@/components/ui/icon";
 import { CoastMap } from "./coast-map/coast-map";
 import { countsMatching } from "./coast-map/model";
+import { FilterForm } from "@/components/ui/filter-form";
 
 interface Option {
   readonly value: string;
@@ -108,7 +109,7 @@ export function HomeSearch({ counts, whatsappHref }: HomeSearchProps) {
   const mapCounts = useMemo(() => countsMatching(counts, { transaction, propertyType }), [counts, transaction, propertyType]);
 
   return (
-    <form action="/annonces" method="get" className="grid grid-cols-[minmax(0,1fr)] items-center gap-space-xl lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-[64px]">
+    <FilterForm action="/annonces" live={false} className="grid grid-cols-[minmax(0,1fr)] items-center gap-space-xl lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-[64px]">
       <div
         className={
           "relative rounded-[28px] border border-white/10 bg-gradient-to-b from-white/[0.08] to-white/[0.02] p-5 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.6)] backdrop-blur-sm sm:p-space-lg md:p-8 " +
@@ -176,6 +177,6 @@ export function HomeSearch({ counts, whatsappHref }: HomeSearchProps) {
       </div>
 
       <CoastMap counts={mapCounts} cityId={cityId} onCityChange={setCityId} />
-    </form>
+    </FilterForm>
   );
 }

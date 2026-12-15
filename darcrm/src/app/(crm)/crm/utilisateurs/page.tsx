@@ -11,6 +11,7 @@ import { TeamMemberCard } from "@/components/crm/team-member-card";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import { loadOrRedirect, requireAdminPage } from "../_lib/guard";
+import { FilterForm } from "@/components/ui/filter-form";
 
 export const metadata: Metadata = { title: "Équipe" };
 
@@ -76,7 +77,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             </Link>
           ))}
         </nav>
-        <form className="relative w-full sm:w-72" role="search">
+        <FilterForm className="w-full sm:w-72" role="search">
           {filter !== "all" && <input type="hidden" name="role" value={filter} />}
           <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-outline" />
           <input
@@ -87,7 +88,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             aria-label="Rechercher un membre"
             className="h-10 w-full rounded-lg border border-outline-variant bg-surface-container-lowest pl-10 pr-3 font-body-md text-body-md focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/20"
           />
-        </form>
+        </FilterForm>
       </div>
 
       {visible.length === 0 ? (

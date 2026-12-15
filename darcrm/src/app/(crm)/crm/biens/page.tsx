@@ -29,6 +29,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { ACCENT, qualityAccent } from "@/components/ui/accent";
 import { cn } from "@/lib/cn";
 import { requireStaffPage, loadOrRedirect } from "../_lib/guard";
+import { FilterForm } from "@/components/ui/filter-form";
 
 export const metadata: Metadata = { title: "Biens" };
 
@@ -85,7 +86,7 @@ export default async function ListingsAdminPage({ searchParams }: { searchParams
       />
 
       <CollapsibleFilters activeCount={Object.values(query).filter(Boolean).length + (period ? 1 : 0)} className="mb-space-md">
-      <form method="get" className="card relative grid gap-space-sm overflow-hidden p-space-md sm:grid-cols-2 lg:grid-cols-4">
+      <FilterForm className="card relative grid gap-space-sm overflow-hidden p-space-md sm:grid-cols-2 lg:grid-cols-4">
         <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-module to-module/30" />
         <TextInput name="q" placeholder="Réf., titre ou quartier" defaultValue={query.q} aria-label="Rechercher un bien" />
         <AutoSubmitSelect name="type" defaultValue={query.transaction ?? ""} aria-label="Transaction">
@@ -122,7 +123,7 @@ export default async function ListingsAdminPage({ searchParams }: { searchParams
           </Button>
           {(filtered || sort !== "recent") && <ButtonLink href="/crm/biens" variant="ghost">Effacer</ButtonLink>}
         </div>
-      </form>
+      </FilterForm>
       </CollapsibleFilters>
 
       <p className="mb-space-sm flex items-center gap-2 font-label-md text-label-md text-on-surface-variant">

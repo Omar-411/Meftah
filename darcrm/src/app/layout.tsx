@@ -11,7 +11,11 @@ import "./globals.css";
  */
 export const maxDuration = 60;
 
+/** Origin for absolute links in previews and canonical URLs. On Vercel, Next falls back to the production domain. */
+const siteUrl = process.env.SITE_URL?.trim();
+
 export const metadata: Metadata = {
+  ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
   title: "New Bridge Real Estate · Immobilier en Tunisie",
   description: "CRM immobilier pour agences et conseillers en Tunisie.",
 };

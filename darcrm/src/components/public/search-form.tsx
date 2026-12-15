@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field, SelectInput, TextInput } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import Link from "next/link";
+import { FilterForm } from "@/components/ui/filter-form";
 
 interface SearchFormProps {
   filters: ListingFilters;
@@ -22,9 +23,9 @@ interface SearchFormProps {
 export function SearchForm({ filters, sort, variant }: SearchFormProps) {
   const full = variant === "full";
   return (
-    <form
+    <FilterForm
       action="/annonces"
-      method="get"
+      live={false}
       className={
         // Navy panel like the home hero; field labels go light blue, the fields themselves stay white for legibility.
         "relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-[#0f2849] to-[#17407c] p-space-md shadow-[0_24px_48px_-24px_rgba(11,31,58,0.7)] ring-1 ring-white/10 md:p-space-lg " +
@@ -127,6 +128,6 @@ export function SearchForm({ filters, sort, variant }: SearchFormProps) {
           </Button>
         </div>
       </div>
-    </form>
+    </FilterForm>
   );
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { cache, type ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getListingDetail } from "@/application/public/listings";
@@ -19,12 +19,16 @@ import { Amount } from "@/components/ui/amount";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { sharePhoto } from "@/lib/photo-url";
 
 type Params = Promise<{ slug: string }>;
 
+/** One API call per request: the metadata and the page share it (React deduplicates by slug for this render). */
+const fetchDetail = cache((slug: string) => getListingDetail(getDeps(), slug, null));
+
 async function loadDetail(slug: string) {
   try {
-    return await getListingDetail(getDeps(), slug, null);
+    return await fetchDetail(slug);
   } catch (error) {
     if (error instanceof NotFoundError) notFound();
     throw error;
@@ -34,8 +38,19 @@ async function loadDetail(slug: string) {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
   try {
-    const { listing } = await getListingDetail(getDeps(), slug, null);
-    return { title: `${listing.title} · New Bridge Real Estate`, description: listing.description.slice(0, 155) };
+    const { listing } = await fetchDetail(slug);
+    const title = `${listing.title} · New Bridge Real Estate`;
+    const description = (listing.description.trim() || listing.title).slice(0, 155);
+    // Link previews (WhatsApp, Facebook…) show the first photo; relative URLs resolve against the site's metadataBase.
+    const image = listing.photos[0] ? sharePhoto(listing.photos[0].url) : null;
+    const images = image ? [{ url: image, width: 1200, height: 630, alt: listing.photos[0]!.alt || listing.title }] : undefined;
+    return {
+      title,
+      description,
+      alternates: { canonical: `/annonces/${slug}` },
+      openGraph: { type: "website", siteName: "New Bridge Real Estate", locale: "fr_TN", url: `/annonces/${slug}`, title, description, images },
+      twitter: { card: images ? "summary_large_image" : "summary", title, description, images: images?.map((entry) => entry.url) },
+    };
   } catch {
     return { title: "Annonce introuvable · New Bridge Real Estate" };
   }

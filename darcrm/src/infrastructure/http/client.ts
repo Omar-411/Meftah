@@ -19,6 +19,39 @@ const RETRY_DELAY_MS = 1_500;
 
 type Query = Readonly<Record<string, string | number | boolean | undefined | null>>;
 
+/**
+ * Short-lived cache of signed-in reads, so moving around the CRM does not wait on the (possibly far, possibly asleep)
+ * backend for data it fetched a moment ago. Keyed by token + URL, so one person never sees another's answer.
+ * Any write made through this server empties it; a change made by someone else shows up within READ_CACHE_TTL_MS.
+ * Promises are stored, so identical reads made at the same time (layout + page) share one request.
+ */
+const READ_CACHE_TTL_MS = 20_000;
+const READ_CACHE_MAX_ENTRIES = 500;
+const readCache = new Map<string, { expires: number; value: Promise<unknown> }>();
+
+function cachedRead<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const now = Date.now();
+  const hit = readCache.get(key);
+  if (hit && hit.expires > now) return hit.value.then((value) => structuredClone(value) as T);
+  if (readCache.size >= READ_CACHE_MAX_ENTRIES) {
+    for (const [entryKey, entry] of readCache) if (entry.expires <= now) readCache.delete(entryKey);
+    // Still full: drop the oldest (Map keeps insertion order).
+    while (readCache.size >= READ_CACHE_MAX_ENTRIES) readCache.delete(readCache.keys().next().value!);
+  }
+  const value = load();
+  readCache.set(key, { expires: now + READ_CACHE_TTL_MS, value });
+  // A failed read is never remembered.
+  value.catch(() => {
+    if (readCache.get(key)?.value === value) readCache.delete(key);
+  });
+  return value.then((result) => structuredClone(result));
+}
+
+/** Forget every cached read: called on each write, whose effects may show up in any list. */
+export function clearReadCache(): void {
+  readCache.clear();
+}
+
 export interface HttpClient {
   get<T>(path: string, query?: Query): Promise<T>;
   post<T>(path: string, body?: unknown): Promise<T>;
@@ -94,11 +127,29 @@ export function createHttpClient({ baseUrl, getToken }: ClientOptions): HttpClie
     }
   }
 
+  /** Writes empty the read cache before and after, so the page re-rendered after a mutation reads fresh data. */
+  function write<T>(method: string, path: string, body?: unknown): Promise<T> {
+    clearReadCache();
+    return request<T>(method, path, { body }).finally(clearReadCache);
+  }
+
+  async function get<T>(path: string, query?: Query): Promise<T> {
+    // Public reads stay uncached here (visitors' pages are not the slow part); only signed-in reads are cached.
+    const token = isPublicPath(path) ? null : await getToken();
+    if (!token) return request<T>("GET", path, { query });
+    const search = Object.entries(query ?? {})
+      .filter(([, value]) => value !== undefined && value !== null && value !== "")
+      .map(([key, value]) => `${key}=${String(value)}`)
+      .sort()
+      .join("&");
+    return cachedRead(`${token}\n${path}?${search}`, () => request<T>("GET", path, { query }));
+  }
+
   return {
-    get: (path, query) => request("GET", path, { query }),
-    post: (path, body) => request("POST", path, { body }),
-    put: (path, body) => request("PUT", path, { body }),
-    patch: (path, body) => request("PATCH", path, { body }),
-    delete: (path) => request("DELETE", path),
+    get,
+    post: (path, body) => write("POST", path, body),
+    put: (path, body) => write("PUT", path, body),
+    patch: (path, body) => write("PATCH", path, body),
+    delete: (path) => write("DELETE", path),
   };
 }

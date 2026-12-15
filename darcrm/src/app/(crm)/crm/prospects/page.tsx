@@ -10,11 +10,13 @@ import { LeadList } from "@/components/crm/lead-list";
 import { PageHeader } from "@/components/crm/page-header";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SelectInput, TextInput } from "@/components/ui/form";
+import { TextInput } from "@/components/ui/form";
 import { CollapsibleFilters } from "@/components/ui/collapsible-filters";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import { loadOrRedirect, requireStaffPage } from "../_lib/guard";
+import { FilterForm } from "@/components/ui/filter-form";
+import { AutoSubmitSelect } from "@/components/ui/auto-submit-select";
 
 export const metadata: Metadata = { title: "Prospects" };
 
@@ -66,23 +68,23 @@ export default async function LeadsPage({ searchParams }: { searchParams: Search
       />
 
       <CollapsibleFilters activeCount={[q, stage, agentId].filter(Boolean).length} className="mb-space-md">
-      <form method="get" className="card relative grid gap-space-sm overflow-hidden p-space-md sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto]">
+      <FilterForm className="card relative grid gap-space-sm overflow-hidden p-space-md sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto]">
         <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-module to-module/30" />
         {view === "list" && <input type="hidden" name="vue" value="liste" />}
         <TextInput name="q" placeholder="Nom, téléphone ou e-mail" defaultValue={q} aria-label="Rechercher un prospect" />
-        <SelectInput name="etape" defaultValue={stage ?? ""} aria-label="Étape">
+        <AutoSubmitSelect name="etape" defaultValue={stage ?? ""} aria-label="Étape">
           <option value="">Toutes les étapes</option>
           {LEAD_STAGES.map((value) => (
             <option key={value} value={value}>{STAGE_LABELS[value]}</option>
           ))}
-        </SelectInput>
+        </AutoSubmitSelect>
         {isAdmin ? (
-          <SelectInput name="agent" defaultValue={agentId ?? ""} aria-label="Agent">
+          <AutoSubmitSelect name="agent" defaultValue={agentId ?? ""} aria-label="Agent">
             <option value="">Tous les agents</option>
             {agents.filter((agent) => agent.role === "agent").map((agent) => (
               <option key={agent.id} value={agent.id}>{agent.fullName}</option>
             ))}
-          </SelectInput>
+          </AutoSubmitSelect>
         ) : (
           <span className="hidden lg:block" />
         )}
@@ -90,7 +92,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Search
           <Button type="submit" variant="secondary">Filtrer</Button>
           {filtered && <ButtonLink href={view === "list" ? "/crm/prospects?vue=liste" : "/crm/prospects"} variant="ghost">Effacer</ButtonLink>}
         </div>
-      </form>
+      </FilterForm>
       </CollapsibleFilters>
 
       {cards.length === 0 ? (

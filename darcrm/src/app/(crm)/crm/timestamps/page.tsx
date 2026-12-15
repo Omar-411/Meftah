@@ -22,6 +22,7 @@ import { Icon } from "@/components/ui/icon";
 import { Pagination } from "@/components/ui/pagination";
 import { cn } from "@/lib/cn";
 import { loadOrRedirect, requireAdminPage } from "../_lib/guard";
+import { FilterForm } from "@/components/ui/filter-form";
 
 export const metadata: Metadata = { title: "Timestamps" };
 
@@ -153,7 +154,7 @@ export default async function TimestampsPage({ searchParams }: { searchParams: P
     <>
       <PageHeader title="Timestamps" subtitle="Chaque action faite dans l'application : qui, quoi, sur quel élément, et à quelle heure (heure de Tunis)." />
 
-      <form method="get" className="card mb-space-md flex flex-wrap items-center gap-space-sm p-space-sm">
+      <FilterForm className="card mb-space-md flex flex-wrap items-center gap-space-sm p-space-sm">
         <Icon name="filter_list" className="ml-1 text-[20px] text-on-surface-variant" />
         <div className="w-full sm:w-56">
           <AutoSubmitSelect name="categorie" defaultValue={category ?? ""} aria-label="Type d'action">
@@ -184,7 +185,7 @@ export default async function TimestampsPage({ searchParams }: { searchParams: P
           </ButtonLink>
         )}
         <span className="ml-auto pr-2 font-label-md text-label-md text-on-surface-variant">{pluralize(log.total, "action")}</span>
-      </form>
+      </FilterForm>
 
       {log.entries.length === 0 ? (
         <EmptyState
