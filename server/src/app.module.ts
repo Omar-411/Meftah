@@ -23,6 +23,7 @@ import { CrmListingsController } from "./interface/http/crm/listings.controller"
 import { DomainExceptionFilter } from "./interface/http/filters/domain-exception.filter";
 import { CrmTemplatesController } from "./interface/http/crm/templates.controller";
 import { ReminderScheduler } from "./interface/scheduler/reminder-scheduler";
+import { AuditRetention } from "./interface/scheduler/audit-retention";
 import { CrmTasksController } from "./interface/http/crm/tasks.controller";
 import { CrmUsersController } from "./interface/http/crm/users.controller";
 import { HealthController } from "./interface/http/health.controller";
@@ -119,6 +120,7 @@ class DatabaseLifecycle implements OnModuleInit, OnApplicationShutdown {
     },
     DatabaseLifecycle,
     ReminderScheduler,
+    AuditRetention,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: SessionGuard },
     { provide: APP_FILTER, useClass: DomainExceptionFilter },

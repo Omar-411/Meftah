@@ -16,6 +16,7 @@ function logSummary(env: Env) {
     ["Photos", env.CLOUDINARY_URL ? "Cloudinary" : "dans la base"],
     ["WhatsApp", env.WHATSAPP_PHONE_NUMBER_ID && env.WHATSAPP_ACCESS_TOKEN ? "Cloud API" : "journal seulement (non envoyé)"],
     ["Rappels", env.REMINDERS_ENABLED ? "activés" : "désactivés"],
+    ["Journal", env.AUDIT_RETENTION_DAYS === 0 ? "conservé sans limite" : `${env.AUDIT_RETENTION_DAYS} jours`],
     ["CORS", env.corsOrigins.join(", ")],
     ["Logs", env.LOG_REQUESTS ? "une ligne par requête" : "requêtes masquées"],
   ];

@@ -1,9 +1,38 @@
-/** Minimal document store the repositories are written against. Swap the adapter, not the repositories. */
+export type Scalar = string | number | boolean | null;
+
+/**
+ * One field's condition: equal to a value (null also matches a missing field), one of several values, or a range.
+ * Ranges compare raw values, so only use them on fields always written in one format (numbers, server-generated ISO times).
+ */
+export type Condition = Scalar | { readonly in: readonly Scalar[] } | { readonly gte?: string | number; readonly lt?: string | number };
+
+/** Every listed condition must hold (top-level fields only). `undefined` conditions are ignored, so optional filters can be passed as is. */
+export type Where<T> = { readonly [K in keyof T & string]?: Condition | undefined };
+
+export interface FindOptions<T> {
+  readonly where?: Where<T>;
+  /** Applied in order: [field, 1] ascending, [field, -1] descending. */
+  readonly sort?: ReadonlyArray<readonly [keyof T & string, 1 | -1]>;
+  readonly skip?: number;
+  readonly limit?: number;
+}
+
+/**
+ * Minimal document store the repositories are written against. Swap the adapter, not the repositories.
+ * `find`, `findOne`, `count`, `distinct` and `removeWhere` run in the database, so a growing collection is never loaded whole.
+ */
 export interface Collection<T extends { readonly id: string }> {
   all(): Promise<T[]>;
+  find(options?: FindOptions<T>): Promise<T[]>;
+  findOne(where: Where<T>): Promise<T | null>;
+  count(where?: Where<T>): Promise<number>;
+  /** The different values of a field among matching documents (order unspecified). */
+  distinct<K extends keyof T & string>(field: K, where?: Where<T>): Promise<Array<T[K]>>;
   get(id: string): Promise<T | null>;
   put(document: T): Promise<void>;
   remove(id: string): Promise<void>;
+  /** Deletes every matching document; returns how many. */
+  removeWhere(where: Where<T>): Promise<number>;
 }
 
 export const COLLECTIONS = [

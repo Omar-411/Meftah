@@ -17,6 +17,8 @@ const schema = z.object({
   WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
   WHATSAPP_ACCESS_TOKEN: z.string().optional(),
   REMINDERS_ENABLED: bool.default("true"),
+  /** Activity log entries older than this many days are deleted daily; 0 keeps everything. */
+  AUDIT_RETENTION_DAYS: z.coerce.number().int().min(0).default(365),
   /** One line per API request in the terminal (method, path, status, duration, user). */
   LOG_REQUESTS: bool.default("true"),
   /** Also show Nest's start-up details (each module and route). */

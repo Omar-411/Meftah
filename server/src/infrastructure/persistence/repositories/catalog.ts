@@ -3,17 +3,19 @@ import type { AgencyRepository, AgentRepository, CityCount, CrmListingPageQuery,
 import type { PublicUser } from "../../../domain/account/account";
 import type { AgencySettings } from "../../../domain/agency/agency";
 import type { Agent } from "../../../domain/agent/agent";
-import { canAccess, type StaffScope } from "../../../domain/auth/session";
+import type { StaffScope } from "../../../domain/auth/session";
 import { arrangeByDate } from "../../../domain/listing/dates";
 import { matchesFilters, sortListings, type SearchQuery } from "../../../domain/listing/filters";
 import { paginate } from "../../../domain/shared/result";
 import { isPubliclyVisible, toPublicListing, type Listing, type PublicListing } from "../../../domain/listing/listing";
 import type { Collection, Database } from "../database";
+import { agentCondition, includesText } from "./scope";
 
 const REF_COUNTER = "listingRef";
 export const INITIAL_REF = 1000;
 
-const includesText = (values: string[], needle: string) => values.some((value) => value.toLowerCase().includes(needle.toLowerCase()));
+/** What the public site may ever see: published and available (the same rule as isPubliclyVisible). */
+const PUBLIC = { visibility: "published", status: "available" } as const;
 
 export class CollectionAgencyRepository implements AgencyRepository {
   private readonly agency: Collection<AgencySettings>;
@@ -21,7 +23,7 @@ export class CollectionAgencyRepository implements AgencyRepository {
     this.agency = db.collection<AgencySettings>("agency");
   }
   async get() {
-    const [first] = await this.agency.all();
+    const [first] = await this.agency.find({ limit: 1 });
     if (!first) throw new Error("Aucune agence configurée : lancez le seed ou définissez ADMIN_EMAIL/ADMIN_PASSWORD.");
     return first;
   }
@@ -68,16 +70,20 @@ export class CollectionListingRepository implements ListingRepository {
   }
 
   async list(scope: StaffScope, query: CrmListingQuery) {
-    const all = await this.listings.all();
-    return all
-      .filter((listing) => canAccess(scope, listing.agentId))
-      .filter((listing) => !query.ref || listing.ref === query.ref)
-      .filter((listing) => !query.status || listing.status === query.status)
-      .filter((listing) => !query.visibility || listing.visibility === query.visibility)
-      .filter((listing) => !query.transaction || listing.transaction === query.transaction)
-      .filter((listing) => !query.agentId || listing.agentId === query.agentId)
-      .filter((listing) => !query.q || includesText([listing.title, listing.ref, listing.district, listing.internal.ownerName], query.q))
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const agentId = agentCondition(scope, query.agentId);
+    if (agentId === null) return [];
+    const listings = await this.listings.find({
+      where: {
+        agentId,
+        ref: query.ref || undefined,
+        status: query.status || undefined,
+        visibility: query.visibility || undefined,
+        transaction: query.transaction || undefined,
+      },
+      sort: [["updatedAt", -1]],
+    });
+    // Free text (including the owner's name, a nested field) stays in memory, on the already narrowed set.
+    return query.q ? listings.filter((listing) => includesText([listing.title, listing.ref, listing.district, listing.internal.ownerName], query.q!)) : listings;
   }
 
   /** Filters like `list`, then the date period/order of the CRM table, then one page. */
@@ -91,7 +97,7 @@ export class CollectionListingRepository implements ListingRepository {
   }
 
   async findByRef(ref: string) {
-    return (await this.listings.all()).find((listing) => listing.ref === ref) ?? null;
+    return this.listings.findOne({ ref });
   }
 
   async nextRef() {
@@ -105,8 +111,7 @@ export class CollectionListingRepository implements ListingRepository {
 
   async remove(id: string) {
     await this.listings.remove(id);
-    const favorites = await this.favorites.all();
-    await Promise.all(favorites.filter((favorite) => favorite.listingId === id).map((favorite) => this.favorites.remove(favorite.id)));
+    await this.favorites.removeWhere({ listingId: id });
   }
 }
 
@@ -118,7 +123,7 @@ export class CollectionPublicListingRepository implements PublicListingRepositor
   }
 
   private async visible(): Promise<PublicListing[]> {
-    return (await this.listings.all()).filter(isPubliclyVisible).map(toPublicListing);
+    return (await this.listings.find({ where: PUBLIC })).map(toPublicListing);
   }
 
   async search(query: SearchQuery) {
@@ -128,11 +133,13 @@ export class CollectionPublicListingRepository implements PublicListingRepositor
   }
 
   async findBySlug(slug: string) {
-    return (await this.visible()).find((listing) => listing.slug === slug) ?? null;
+    const listing = await this.listings.findOne({ slug, ...PUBLIC });
+    return listing && isPubliclyVisible(listing) ? toPublicListing(listing) : null;
   }
 
   async findByIds(ids: readonly string[]) {
-    return (await this.visible()).filter((listing) => ids.includes(listing.id));
+    if (ids.length === 0) return [];
+    return (await this.listings.find({ where: { id: { in: ids }, ...PUBLIC } })).map(toPublicListing);
   }
 
   async featured(limit: number) {

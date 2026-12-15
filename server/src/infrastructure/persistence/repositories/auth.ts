@@ -28,7 +28,7 @@ export class CollectionAuthGateway implements AuthGateway {
   }
 
   private async findByEmail(email: string) {
-    return (await this.credentials.all()).find((credential) => credential.email === email) ?? null;
+    return this.credentials.findOne({ email });
   }
 
   async login(email: string, password: string): Promise<Session | null> {
@@ -113,14 +113,24 @@ export class CollectionAccountDirectory implements AccountDirectory {
   }
 
   async find(id: string): Promise<ManagedAccount | null> {
-    return (await this.list()).find((account) => account.id === id) ?? null;
+    const [credential, user, agent] = await Promise.all([this.credentials.get(id), this.users.get(id), this.agents.get(id)]);
+    if (!credential) return null;
+    return {
+      id: credential.id,
+      fullName: credential.displayName,
+      email: credential.email,
+      phone: agent?.phone ?? user?.phone ?? "",
+      role: credential.role,
+      active: credential.active !== false,
+      jobTitle: agent?.jobTitle ?? "",
+    };
   }
 
   async createStaff(input: NewStaffAccount): Promise<Result<ManagedAccount>> {
-    const taken = (await this.credentials.all()).some((credential) => credential.email === input.email);
+    const taken = await this.credentials.findOne({ email: input.email });
     if (taken) return fail("Un compte existe déjà avec cet e-mail.", { email: "E-mail déjà utilisé." });
 
-    const agencyId = (await this.agencies.all())[0]?.id ?? "";
+    const agencyId = (await this.agencies.find({ limit: 1 }))[0]?.id ?? "";
     const id = newId("agent");
     const agent: Agent = {
       id, agencyId, role: input.role, fullName: input.fullName, firstName: input.fullName.split(" ")[0] ?? input.fullName,
@@ -145,8 +155,8 @@ export class CollectionAccountDirectory implements AccountDirectory {
   async update(id: string, input: StaffAccountUpdate): Promise<Result<ManagedAccount>> {
     const credential = await this.credentials.get(id);
     if (!credential) return fail("Compte introuvable.");
-    const taken = (await this.credentials.all()).some((other) => other.id !== id && other.email === input.email);
-    if (taken) return fail("Un compte existe déjà avec cet e-mail.", { email: "E-mail déjà utilisé." });
+    const owner = await this.credentials.findOne({ email: input.email });
+    if (owner && owner.id !== id) return fail("Un compte existe déjà avec cet e-mail.", { email: "E-mail déjà utilisé." });
 
     await this.credentials.put({ ...credential, email: input.email, role: input.role, displayName: input.fullName });
     const agent = await this.agents.get(id);
@@ -167,12 +177,12 @@ export class CollectionAccountDirectory implements AccountDirectory {
     if (transferTo) {
       for (const name of ["listings", "leads", "appointments", "tasks"] as const) {
         const collection = this.db.collection<{ readonly id: string; readonly agentId: string }>(name);
-        const owned = (await collection.all()).filter((document) => document.agentId === id);
+        const owned = await collection.find({ where: { agentId: id } });
         for (const document of owned) await collection.put({ ...document, agentId: transferTo });
       }
     }
     const notifications = this.db.collection<{ readonly id: string; readonly userId: string }>("notifications");
-    for (const notification of (await notifications.all()).filter((item) => item.userId === id)) await notifications.remove(notification.id);
+    await notifications.removeWhere({ userId: id });
     await this.agents.remove(id);
     await this.credentials.remove(id);
   }

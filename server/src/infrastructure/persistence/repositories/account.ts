@@ -19,7 +19,7 @@ export class CollectionAccountRepository implements AccountRepository {
   }
 
   async listFavoriteIds(userId: string) {
-    return (await this.favorites.all()).filter((favorite) => favorite.userId === userId).map((favorite) => favorite.listingId);
+    return (await this.favorites.find({ where: { userId } })).map((favorite) => favorite.listingId);
   }
   async addFavorite(userId: string, listingId: string) {
     await this.favorites.put({ id: `${userId}:${listingId}`, userId, listingId });
@@ -29,7 +29,7 @@ export class CollectionAccountRepository implements AccountRepository {
   }
 
   async listSavedSearches(userId: string) {
-    return (await this.searches.all()).filter((search) => search.userId === userId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return this.searches.find({ where: { userId }, sort: [["createdAt", -1]] });
   }
   listAllSavedSearches() {
     return this.searches.all();
@@ -43,7 +43,7 @@ export class CollectionAccountRepository implements AccountRepository {
   }
 
   async listAlerts(userId: string) {
-    return (await this.alerts.all()).filter((alert) => alert.userId === userId).sort((a, b) => b.sentAt.localeCompare(a.sentAt));
+    return this.alerts.find({ where: { userId }, sort: [["sentAt", -1]] });
   }
   async recordAlert(alert: AlertDispatch) {
     await this.alerts.put(alert);

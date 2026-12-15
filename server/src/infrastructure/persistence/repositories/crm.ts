@@ -1,14 +1,14 @@
 import type { AppointmentRepository, DealRepository, LeadQuery, LeadRepository, NotificationRepository, ReminderRecord, ReminderRepository, TaskQuery, TaskRepository, TemplateRepository } from "../../../application/ports";
 import type { CrmNotification } from "../../../domain/account/account";
 import { withAppointmentDefaults, type Appointment } from "../../../domain/appointment/appointment";
-import { canAccess, type StaffScope } from "../../../domain/auth/session";
+import type { StaffScope } from "../../../domain/auth/session";
 import type { Deal } from "../../../domain/deal/deal";
 import { phoneKey, type Activity, type Lead } from "../../../domain/lead/lead";
 import type { TemplateKey, TemplateOverride } from "../../../domain/message/template";
 import type { Task } from "../../../domain/task/task";
 import type { Collection, Database } from "../database";
+import { agentCondition, includesText } from "./scope";
 
-const includesText = (values: string[], needle: string) => values.some((value) => value.toLowerCase().includes(needle.toLowerCase()));
 const within = (iso: string, range?: { from: Date; to: Date }) => {
   if (!range) return true;
   const date = new Date(iso);
@@ -24,12 +24,11 @@ export class CollectionLeadRepository implements LeadRepository {
   }
 
   async list(scope: StaffScope, query: LeadQuery) {
-    return (await this.leads.all())
-      .filter((lead) => canAccess(scope, lead.agentId))
-      .filter((lead) => !query.stage || lead.stage === query.stage)
-      .filter((lead) => !query.agentId || lead.agentId === query.agentId)
-      .filter((lead) => !query.q || includesText([lead.fullName, lead.phone, lead.email], query.q))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const agentId = agentCondition(scope, query.agentId);
+    if (agentId === null) return [];
+    const leads = await this.leads.find({ where: { agentId, stage: query.stage || undefined }, sort: [["createdAt", -1]] });
+    // Free text stays in memory, on the already narrowed set.
+    return query.q ? leads.filter((lead) => includesText([lead.fullName, lead.phone, lead.email], query.q!)) : leads;
   }
   findById(id: string) {
     return this.leads.get(id);
@@ -45,7 +44,7 @@ export class CollectionLeadRepository implements LeadRepository {
     await this.leads.put(lead);
   }
   async listActivities(leadId: string) {
-    return (await this.activities.all()).filter((activity) => activity.leadId === leadId);
+    return this.activities.find({ where: { leadId } });
   }
   async addActivity(activity: Activity) {
     await this.activities.put(activity);
@@ -58,10 +57,12 @@ export class CollectionAppointmentRepository implements AppointmentRepository {
     this.appointments = db.collection<Appointment>("appointments");
   }
   async list(scope: StaffScope, range: { from: Date; to: Date }) {
-    return (await this.appointments.all()).filter((item) => canAccess(scope, item.agentId) && within(item.startsAt, range)).map(withAppointmentDefaults);
+    // startsAt is stored as the form sent it, so the date window is checked in memory, on this scope's appointments only.
+    const appointments = await this.appointments.find({ where: { agentId: agentCondition(scope) ?? undefined } });
+    return appointments.filter((item) => within(item.startsAt, range)).map(withAppointmentDefaults);
   }
   async listForLead(leadId: string) {
-    return (await this.appointments.all()).filter((item) => item.leadId === leadId).map(withAppointmentDefaults);
+    return (await this.appointments.find({ where: { leadId } })).map(withAppointmentDefaults);
   }
   async findById(id: string) {
     const appointment = await this.appointments.get(id);
@@ -85,7 +86,7 @@ export class CollectionDealRepository implements DealRepository {
     this.deals = db.collection<Deal>("deals");
   }
   async list(scope: StaffScope, range?: { from: Date; to: Date }) {
-    return (await this.deals.all()).filter((deal) => canAccess(scope, deal.agentId) && within(deal.closedAt, range));
+    return (await this.deals.find({ where: { agentId: agentCondition(scope) ?? undefined } })).filter((deal) => within(deal.closedAt, range));
   }
   async create(deal: Deal) {
     await this.deals.put(deal);
@@ -98,9 +99,9 @@ export class CollectionTaskRepository implements TaskRepository {
     this.tasks = db.collection<Task>("tasks");
   }
   async list(scope: StaffScope, query: TaskQuery) {
-    return (await this.tasks.all()).filter(
-      (task) => canAccess(scope, task.agentId) && (query.leadId === undefined || task.leadId === query.leadId) && (query.includeDone || task.doneAt === null),
-    );
+    return this.tasks.find({
+      where: { agentId: agentCondition(scope) ?? undefined, leadId: query.leadId, doneAt: query.includeDone ? undefined : null },
+    });
   }
   findById(id: string) {
     return this.tasks.get(id);
@@ -149,13 +150,14 @@ export class CollectionNotificationRepository implements NotificationRepository 
     this.notifications = db.collection<CrmNotification>("notifications");
   }
   async listFor(userId: string) {
-    return (await this.notifications.all()).filter((notification) => notification.userId === userId);
+    return this.notifications.find({ where: { userId } });
   }
   async add(notification: CrmNotification) {
     await this.notifications.put(notification);
   }
   async markAllRead(userId: string) {
     const unread = (await this.listFor(userId)).filter((notification) => !notification.read);
+    if (unread.length === 0) return;
     await Promise.all(unread.map((notification) => this.notifications.put({ ...notification, read: true })));
   }
   /** Single-notification variant used by PATCH /crm/notifications/:id/read. Returns false when it is not the user's. */
